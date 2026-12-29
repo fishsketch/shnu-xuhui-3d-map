@@ -1,0 +1,219 @@
+"""PBR material & UV helpers for Blender 4.2 + Cycles AO + glTF export."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import bpy
+import bmesh
+from mathutils import Vector
+
+ROOT = Path(__file__).resolve().parents[3]
+PALETTE_PATH = ROOT / "art" / "palette.json"
+TEX_DIR = ROOT / "assets-src" / "textures"
+
+_IMAGE_CACHE: dict[str, bpy.types.Image] = {}
+
+
+def load_palette_dict() -> dict[str, dict]:
+    data = json.loads(PALETTE_PATH.read_text(encoding="utf-8"))
+    out: dict[str, dict] = {}
+    for item in data.get("palette", []):
+        out[item["id"]] = item
+    for k, item in data.get("groundAndContext", {}).items():
+        out[k] = item
+    return out
+
+
+def _get_image(path: Path, colorspace: str = "sRGB") -> bpy.types.Image | None:
+    if not path.exists():
+        return None
+    key = f"{path}|{colorspace}"
+    if key in _IMAGE_CACHE:
+        cached = _IMAGE_CACHE[key]
+        try:
+            if cached.name in bpy.data.images:
+                return cached
+        except ReferenceError:
+            pass
+        _IMAGE_CACHE.pop(key, None)
+    img = bpy.data.images.load(str(path), check_existing=True)
+    img.colorspace_settings.name = colorspace
+    _IMAGE_CACHE[key] = img
+    return img
+
+
+def get_or_create_pbr_material(
+    mat_name: str,
+    tex_prefix: str | None = None,
+    fallback_hex: str = "#B65E45",
+    roughness: float = 0.80,
+    metallic: float = 0.0,
+    uv_scale: tuple[float, float] = (1.0, 1.0),
+    single_image: str | None = None,
+) -> bpy.types.Material:
+    """Create a Blender 4.2 Principled BSDF material with optional local PBR maps."""
+    if mat_name in bpy.data.materials:
+        return bpy.data.materials[mat_name]
+
+    mat = bpy.data.materials.new(name=mat_name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nodes = nt.nodes
+    links = nt.links
+    nodes.clear()
+
+    out = nodes.new("ShaderNodeOutputMaterial")
+    out.location = (600, 0)
+    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (250, 0)
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Roughness"].default_value = roughness
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    # Fallback hex color
+    hx = fallback_hex.lstrip("#")
+    r, g, b = [pow(int(hx[i:i + 2], 16) / 255.0, 2.2) for i in (0, 2, 4)]
+    bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
+
+    if single_image is not None:
+        img = _get_image(TEX_DIR / single_image, "sRGB")
+        if img:
+            tex = nodes.new("ShaderNodeTexImage")
+            tex.image = img
+            tex.location = (-350, 180)
+            links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        return mat
+
+    if tex_prefix is None:
+        return mat
+
+    uv_node = nodes.new("ShaderNodeTexCoord")
+    uv_node.location = (-950, 0)
+    mapping = nodes.new("ShaderNodeMapping")
+    mapping.location = (-740, 0)
+    mapping.inputs["Scale"].default_value = (uv_scale[0], uv_scale[1], 1.0)
+    links.new(uv_node.outputs["UV"], mapping.inputs["Vector"])
+
+    albedo_img = _get_image(TEX_DIR / f"{tex_prefix}_albedo.png", "sRGB")
+    if albedo_img:
+        tex_a = nodes.new("ShaderNodeTexImage")
+        tex_a.image = albedo_img
+        tex_a.location = (-420, 260)
+        links.new(mapping.outputs["Vector"], tex_a.inputs["Vector"])
+        links.new(tex_a.outputs["Color"], bsdf.inputs["Base Color"])
+
+    rough_img = _get_image(TEX_DIR / f"{tex_prefix}_roughness.png", "Non-Color")
+    if rough_img:
+        tex_r = nodes.new("ShaderNodeTexImage")
+        tex_r.image = rough_img
+        tex_r.location = (-420, -20)
+        links.new(mapping.outputs["Vector"], tex_r.inputs["Vector"])
+        links.new(tex_r.outputs["Color"], bsdf.inputs["Roughness"])
+
+    norm_img = _get_image(TEX_DIR / f"{tex_prefix}_normal.png", "Non-Color")
+    if norm_img:
+        tex_n = nodes.new("ShaderNodeTexImage")
+        tex_n.image = norm_img
+        tex_n.location = (-420, -300)
+        links.new(mapping.outputs["Vector"], tex_n.inputs["Vector"])
+        nmap = nodes.new("ShaderNodeNormalMap")
+        nmap.location = (-100, -280)
+        nmap.inputs["Strength"].default_value = 0.75
+        links.new(tex_n.outputs["Color"], nmap.inputs["Color"])
+        links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+    return mat
+
+
+def attach_baked_ao(mat: bpy.types.Material, ao_image: bpy.types.Image, uv_layer_name: str = "AO_UV", blend_factor: float = 0.28) -> None:
+    """Attach UV2 baked AO both to glTF Occlusion output (for Three.js aoMap) and Base Color multiply."""
+    if not mat.use_nodes:
+        return
+    nt = mat.node_tree
+    nodes = nt.nodes
+    links = nt.links
+
+    bsdf = next((n for n in nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return
+
+    # Avoid duplicating AO wiring if called multiple times on a shared material
+    if any(n.name == "AO_IMAGE_NODE" for n in nodes):
+        return
+
+    uv_node = nodes.new("ShaderNodeUVMap")
+    uv_node.uv_map = uv_layer_name
+    uv_node.location = (-550, 520)
+
+    ao_tex = nodes.new("ShaderNodeTexImage")
+    ao_tex.name = "AO_IMAGE_NODE"
+    ao_tex.image = ao_image
+    ao_tex.location = (-320, 520)
+    links.new(uv_node.outputs["UV"], ao_tex.inputs["Vector"])
+
+    # Mix AO into Base Color for immediate Cycles/viewport contrast
+    base_inp = bsdf.inputs["Base Color"]
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = blend_factor
+    mix.location = (20, 320)
+
+    if base_inp.is_linked:
+        orig_socket = base_inp.links[0].from_socket
+        links.remove(base_inp.links[0])
+        links.new(orig_socket, mix.inputs[6])  # Color A
+    else:
+        mix.inputs[6].default_value = base_inp.default_value
+
+    links.new(ao_tex.outputs["Color"], mix.inputs[7])  # Color B
+    links.new(mix.outputs[2], base_inp)
+
+    # Also add glTF Material Output node if available in Blender 4.2 glTF exporter
+    try:
+        gltf_out = nodes.new("ShaderNodeGroup")
+        gltf_out.name = "glTF Material Output"
+        # Blender 4.2 glTF exporter recognizes a group named "glTF Material Output" with "Occlusion" input
+        ng = bpy.data.node_groups.get("glTF Material Output")
+        if ng is None:
+            ng = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+            ng.interface.new_socket(name="Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+        gltf_out.node_tree = ng
+        gltf_out.location = (250, 480)
+        links.new(ao_tex.outputs["Color"], gltf_out.inputs["Occlusion"])
+    except Exception:
+        pass
+
+
+def apply_box_uv_meters(obj: bpy.types.Object, meters_per_tile: float = 2.4) -> None:
+    """Assign clean world-space triplanar/box UV coordinates scaled to meters_per_tile."""
+    me = obj.data
+    if not me.uv_layers:
+        me.uv_layers.new(name="UVMap")
+    uv_layer = me.uv_layers.active.data
+
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv_lay = bm.loops.layers.uv.verify()
+    inv = 1.0 / max(0.05, meters_per_tile)
+
+    for face in bm.faces:
+        n = face.normal
+        ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        for loop in face.loops:
+            co = loop.vert.co
+            if az >= ax and az >= ay:
+                # Top/bottom face: project XY
+                loop[uv_lay].uv = (co.x * inv, co.y * inv)
+            elif ax >= ay:
+                # East/West wall: project Y, Z
+                loop[uv_lay].uv = (co.y * inv, co.z * inv)
+            else:
+                # North/South wall: project X, Z
+                loop[uv_lay].uv = (co.x * inv, co.z * inv)
+
+    bm.to_mesh(me)
+    bm.free()
+    me.update()

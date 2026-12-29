@@ -1,0 +1,387 @@
+[
+  {
+    "id": 1067212,
+    "group": "AED 急救",
+    "name": "AED六教服务台旁",
+    "detail": "",
+    "sceneId": "liujiao"
+  },
+  {
+    "id": 1067215,
+    "group": "AED 急救",
+    "name": "AED教苑楼B座106室",
+    "detail": "",
+    "sceneId": "jiaoyuan"
+  },
+  {
+    "id": 1067216,
+    "group": "AED 急救",
+    "name": "AED东五宿舍楼一楼门内",
+    "detail": "",
+    "sceneId": "east-dorm-5"
+  },
+  {
+    "id": 1068320,
+    "group": "AED 急救",
+    "name": "AED校医院大厅外",
+    "detail": "",
+    "sceneId": "hospital"
+  },
+  {
+    "id": 1069515,
+    "group": "AED 急救",
+    "name": "AED学思园留学生公寓一楼大堂总台",
+    "detail": "",
+    "sceneId": "no9"
+  },
+  {
+    "id": 1070207,
+    "group": "AED 急救",
+    "name": "AED羽毛球馆门外",
+    "detail": "",
+    "sceneId": "badminton-hall"
+  },
+  {
+    "id": 1070216,
+    "group": "AED 急救",
+    "name": "AED球类馆门外",
+    "detail": "",
+    "sceneId": "ball-gym"
+  },
+  {
+    "id": 1070209,
+    "group": "AED 急救",
+    "name": "AED香樟苑外墙",
+    "detail": "",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 1070210,
+    "group": "AED 急救",
+    "name": "AED新图书馆服务台",
+    "detail": "",
+    "sceneId": "west-lib-main"
+  },
+  {
+    "id": 1070211,
+    "group": "AED 急救",
+    "name": "AED西十六学生宿舍一楼大厅",
+    "detail": "",
+    "sceneId": "west-dorm-16"
+  },
+  {
+    "id": 1070212,
+    "group": "AED 急救",
+    "name": "AED第三教学大楼门外",
+    "detail": "",
+    "sceneId": "sanjiao"
+  },
+  {
+    "id": 1072324,
+    "group": "AED 急救",
+    "name": "AED国际教师教育中心1楼大厅",
+    "detail": "",
+    "sceneId": "intl-teacher-edu"
+  },
+  {
+    "id": 1072325,
+    "group": "AED 急救",
+    "name": "AED国际教师教育中心2楼大厅",
+    "detail": "",
+    "sceneId": "intl-teacher-edu"
+  },
+  {
+    "id": 64833,
+    "group": "餐饮",
+    "name": "清真食堂",
+    "detail": "香樟苑二楼西南角",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 64834,
+    "group": "餐饮",
+    "name": "生乐餐厅",
+    "detail": "桃李居一楼",
+    "sceneId": "taoliju"
+  },
+  {
+    "id": 64835,
+    "group": "餐饮",
+    "name": "桃李居餐厅",
+    "detail": "桃李居二楼",
+    "sceneId": "taoliju"
+  },
+  {
+    "id": 64836,
+    "group": "餐饮",
+    "name": "外宾楼餐厅",
+    "detail": "外宾楼一楼",
+    "sceneId": "waibinlou"
+  },
+  {
+    "id": 64837,
+    "group": "餐饮",
+    "name": "香樟苑餐厅",
+    "detail": "香樟苑一楼、二楼",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 65417,
+    "group": "餐饮",
+    "name": "紫薇苑餐厅",
+    "detail": "紫薇苑一楼、二楼",
+    "sceneId": "ziweiyuan"
+  },
+  {
+    "id": 65418,
+    "group": "餐饮",
+    "name": "学思园餐厅",
+    "detail": "学术文化交流中心二楼",
+    "sceneId": "no9"
+  },
+  {
+    "id": 65034,
+    "group": "文化休闲",
+    "name": "东部礼堂",
+    "detail": "",
+    "sceneId": "concert-hall"
+  },
+  {
+    "id": 65812,
+    "group": "文化休闲",
+    "name": "留学生活动中心",
+    "detail": "远学楼",
+    "sceneId": "international-center"
+  },
+  {
+    "id": 64999,
+    "group": "文化休闲",
+    "name": "书吧",
+    "detail": "外宾楼一楼",
+    "sceneId": "waibinlou"
+  },
+  {
+    "id": 64976,
+    "group": "医疗",
+    "name": "校医院",
+    "detail": "",
+    "sceneId": "hospital"
+  },
+  {
+    "id": 64923,
+    "group": "交通",
+    "name": "教职工班车",
+    "detail": "东部礼堂西侧",
+    "sceneId": "concert-hall"
+  },
+  {
+    "id": 65019,
+    "group": "银行",
+    "name": "中国建设银行ATM机",
+    "detail": "香樟苑一楼东门口",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 65024,
+    "group": "银行",
+    "name": "中国农业银行ATM机（东部）",
+    "detail": "东部门卫室外墙上",
+    "sceneId": "east-guard"
+  },
+  {
+    "id": 65025,
+    "group": "银行",
+    "name": "平安银行ATM机（西部）",
+    "detail": "香樟苑楼外东南角",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 65026,
+    "group": "银行",
+    "name": "平安银行ATM机（东部）",
+    "detail": "东部礼堂入口大门旁",
+    "sceneId": "concert-hall"
+  },
+  {
+    "id": 65027,
+    "group": "银行",
+    "name": "平安银行代理点",
+    "detail": "西一西二教室一楼",
+    "sceneId": "west-class-12"
+  },
+  {
+    "id": 65028,
+    "group": "银行",
+    "name": "中国银行ATM机",
+    "detail": "香樟苑楼外东南角",
+    "sceneId": "xiangzhang"
+  },
+  {
+    "id": 65498,
+    "group": "银行",
+    "name": "中国农业银行ATM机（西部）",
+    "detail": "综合办公楼一楼大厅",
+    "sceneId": "admin"
+  },
+  {
+    "id": 64961,
+    "group": "通信",
+    "name": "学思西路公用电话亭",
+    "detail": "第一教学楼东侧宣传栏旁",
+    "sceneId": "yijiao"
+  },
+  {
+    "id": 64969,
+    "group": "通信",
+    "name": "学勤路公用电话亭",
+    "detail": "西二南学生宿舍门口",
+    "sceneId": "west-dorm-2s"
+  },
+  {
+    "id": 65041,
+    "group": "住宿",
+    "name": "外宾楼",
+    "detail": "",
+    "sceneId": "waibinlou"
+  },
+  {
+    "id": 65042,
+    "group": "住宿",
+    "name": "学思园",
+    "detail": "学术文化交流中心",
+    "sceneId": "no9"
+  },
+  {
+    "id": 64938,
+    "group": "购物",
+    "name": "教育超市",
+    "detail": "学人路公寓东侧",
+    "sceneId": "xueren-apartment"
+  },
+  {
+    "id": 64945,
+    "group": "购物",
+    "name": "水果店(西部)",
+    "detail": "西二南学生宿舍东南角",
+    "sceneId": "west-dorm-2s"
+  },
+  {
+    "id": 64958,
+    "group": "购物",
+    "name": "紫薇苑超市",
+    "detail": "紫藤苑北侧",
+    "sceneId": "ziweiyuan"
+  },
+  {
+    "id": 925871,
+    "group": "快递邮政",
+    "name": "快递服务中心",
+    "detail": "",
+    "sceneId": "parcel"
+  },
+  {
+    "id": 65030,
+    "group": "快递邮政",
+    "name": "邮局",
+    "detail": "",
+    "sceneId": "post-office"
+  },
+  {
+    "id": 65033,
+    "group": "运动场馆",
+    "name": "东部操场",
+    "detail": "东部操场",
+    "sceneId": "east-stadium"
+  },
+  {
+    "id": 65040,
+    "group": "运动场馆",
+    "name": "羽毛球馆",
+    "detail": "",
+    "sceneId": "badminton-hall"
+  },
+  {
+    "id": 65035,
+    "group": "运动场馆",
+    "name": "篮球场(西部大操场西侧)",
+    "detail": "西部大操场西侧",
+    "sceneId": "west-track-basketball"
+  },
+  {
+    "id": 65039,
+    "group": "运动场馆",
+    "name": "西部大操场",
+    "detail": "西部大操场",
+    "sceneId": "west-stadium"
+  },
+  {
+    "id": 65037,
+    "group": "运动场馆",
+    "name": "篮球场(香樟苑南面)",
+    "detail": "香樟苑南面",
+    "sceneId": "west-basketball"
+  },
+  {
+    "id": 65038,
+    "group": "运动场馆",
+    "name": "篮球场(丹桂苑南面)",
+    "detail": "丹桂苑南面",
+    "sceneId": "west-court-dorm"
+  },
+  {
+    "id": 65031,
+    "group": "浴室",
+    "name": "东部浴室",
+    "detail": "",
+    "sceneId": "east-bath"
+  },
+  {
+    "id": 65032,
+    "group": "浴室",
+    "name": "西部浴室",
+    "detail": "",
+    "sceneId": "west-bath"
+  },
+  {
+    "id": 64983,
+    "group": "校园卡与网络",
+    "name": "校园卡自助查询机(紫薇苑)",
+    "detail": "紫薇苑一楼中门大厅",
+    "sceneId": "ziweiyuan"
+  },
+  {
+    "id": 64986,
+    "group": "校园卡与网络",
+    "name": "校园卡自助服务终端(博文楼)",
+    "detail": "信息办服务大厅内",
+    "sceneId": "osm-863132761"
+  },
+  {
+    "id": 65017,
+    "group": "校园卡与网络",
+    "name": "宿舍网络自助服务终端(博文楼)",
+    "detail": "信息办大门旁",
+    "sceneId": "osm-863132761"
+  },
+  {
+    "id": 65018,
+    "group": "校园卡与网络",
+    "name": "宿舍网络自助服务终端(紫薇苑)",
+    "detail": "紫薇苑一楼中门大厅",
+    "sceneId": "ziweiyuan"
+  },
+  {
+    "id": 64927,
+    "group": "其他服务",
+    "name": "学生宿舍购电处（西部）",
+    "detail": "西二北学生宿舍北面",
+    "sceneId": "west-dorm-2n"
+  },
+  {
+    "id": 64928,
+    "group": "其他服务",
+    "name": "学生宿舍购电处（东部）",
+    "detail": "东二学生宿舍门口",
+    "sceneId": "east-dorm-2"
+  }
+]

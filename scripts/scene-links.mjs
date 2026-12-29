@@ -1,0 +1,66 @@
+// 校方目录号 → 场景主对象。按校图、楼名、照片和楼群关系人工核对，不用“最近楼”替代身份。
+// 缺轮廓、校外和共址条目单独说明。一个主对象可含若干 partOf 附楼。
+const osm = suffix=>'osm-863132'+suffix;
+export const buildingLinks = {
+  61698:osm(759),61729:'city-research',61731:'humanities-lab',61733:'wenyuan',
+  61742:osm(764),61744:'xiangzhang',61745:'taoliju',61747:'west-bath',61748:osm(763),
+  61749:'houqin-center',61751:'badminton-hall',61752:'xueren-apartment',61755:osm(794),
+  61756:osm(789),61797:'west-dorm-2n',61798:'hospital',61799:osm(788),61800:osm(795),
+  61802:osm(793),61803:osm(792),61808:osm(790),61809:osm(791),61839:'foreign-lang-north',
+  61840:osm(696),61841:'foreign-office',61842:'east-dorm-6',61843:'foreign-lang',
+  61844:'motor-house',61845:'foreign-south',61846:'sculpture-studio',61847:'concert-hall',
+  61848:'music-school',61850:'jiaoyuan',61851:'sijiao',61892:'qinfang',61893:'sanjiao',
+  61894:'east-dorm-2',61895:'ziweiyuan',61896:'graduate-school',61898:'east-dorm-3',
+  61899:'east-art',61900:'east-dorm-8',61901:'east-dorm-7',61902:'east-dorm-9',
+  61903:'east-dorm-5',61904:'east-dorm-4',61910:'east-waste',62057:'west-dorm-10',
+  62094:'west-lib-old',62096:'asset-office',62101:'west-computing',62103:'west-lib-main',
+  62196:'clinic-entry',62207:'life-gate',62223:'west-refuse',62303:'west-podium',
+  62336:osm(695),63470:osm(761),63478:'gate-west',63484:'security',63493:'liujiao',
+  63495:'math-east',63497:'stem-lab',63501:'math-building',63508:'erjiao',
+  63510:'tihua-hall',63512:'exp-center',63514:'av-center',63516:'zhihui-hall',
+  63518:'comp-center',63519:'wujiao',63537:osm(736),63539:'archive',63541:'yijiao',
+  63543:'no5',63545:'international-center',63558:'waibinlou',63564:'ball-gym',
+  63568:'admin',63572:'west-conference',63575:null,63579:null,63581:null,
+  63855:null,64080:'xiafei-theater',64191:'west-class-12',64193:'east-class-12',
+  64199:'stadium-stand-w',64201:'west-stadium',64202:'west-stadium',64207:'west-art',
+  64210:'west-dorm-2s',64215:'liujiao-c',64218:null,64219:'post-office',64227:'east-gym',
+  64229:'east-guard',64804:'pump-house',64810:'boiler-house',64811:'waibin-north',
+  64812:'power-north',64813:'west-power',64869:'asset-annex',
+  73946:'xiafei-theater',73948:'liberal-arts-lab',912374:'west-dorm-16',
+  912379:'west-dorm-15',912383:'innovation-lab',912391:'intl-teacher-edu',
+  912416:'power-lab',924821:osm(768),1027434:'gate-hospital',
+};
+
+export const caveats = {
+  61698:'目录轮廓跨学思园及交流中心。按楼群划分，学思园另设目的地。',
+  61733:'校方大轮廓包含周围楼群，仅对比场景主塔。博物馆按校方全景点导向文苑楼。',
+  62196:'按校医院入口点导航，没有独立楼体。',
+  63478:'主门以道路和校界交点定位，格栅门梁参考照片。', 
+  63575:'位于东西校区主体边界之外。',63579:'位于东西校区主体边界之外。',63581:'位于东西校区主体边界之外。',
+  63855:'仅有楼宇点，未确认现状和占地。',64218:'仅有楼宇点，未确认现状和占地。',
+  64080:'艺术教育中心与剧院按共址处理。',
+  64201:'司令台北侧，按场地和道路间距内收。',64202:'司令台南侧，按场地和道路间距内收。',
+  64804:'设备房按可用地块估绘，需实地复核。',64810:'与外宾楼局部重叠，设备房位置待复核。',
+  73946:'沿用校方复合名称。博物馆按全景点关联文苑楼。',
+  912383:'目录标为在建，现状与开放情况待核。',912416:'目录标为在建，现状与开放情况待核。',
+  1027434:'家属区通道，仅标注入口。',
+};
+
+// 室内服务只关联所在楼入口，设施名称优先于存在偏移的点位。
+export const serviceLinks = {
+  1067212:'liujiao',1067215:'jiaoyuan',1067216:'east-dorm-5',1068320:'hospital',
+  1069515:'no9',1070207:'badminton-hall',1070216:'ball-gym',1070209:'xiangzhang',
+  1070210:'west-lib-main',1070211:'west-dorm-16',1070212:'sanjiao',
+  1072324:'intl-teacher-edu',1072325:'intl-teacher-edu',
+  64833:'xiangzhang',64834:'taoliju',64835:'taoliju',64836:'waibinlou',
+  64837:'xiangzhang',65417:'ziweiyuan',65418:'no9',65034:'concert-hall',
+  65812:'international-center',64999:'waibinlou',64976:'hospital',64923:'concert-hall',
+  65019:'xiangzhang',65024:'east-guard',65025:'xiangzhang',65026:'concert-hall',
+  65027:'west-class-12',65028:'xiangzhang',65498:'admin',64961:'yijiao',64969:'west-dorm-2s',
+  65041:'waibinlou',65042:'no9',64938:'xueren-apartment',64945:'west-dorm-2s',
+  64958:'ziweiyuan',925871:'parcel',65030:'post-office',65033:'east-stadium',
+  65040:'badminton-hall',65035:'west-track-basketball',65039:'west-stadium',
+  65037:'west-basketball',65038:'west-court-dorm',65031:'east-bath',65032:'west-bath',
+  64983:'ziweiyuan',64986:osm(761),65017:osm(761),65018:'ziweiyuan',
+  64927:'west-dorm-2n',64928:'east-dorm-2',
+};

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "buildings": [
+    {
+      "id": "yijiao",
+      "name": "第一教学大楼（一教 / 西部6号楼）",
+      "tier": "L1",
+      "center": [
+        -148.5,
+        -27.63
+      ],
+      "bbox": [
+        103,
+        46.6
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/yijiao.lod0.glb",
+        "lod1": "./assets/buildings/yijiao.lod1.glb",
+        "lod2": "./assets/buildings/yijiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 19118,
+        "lod1": 8222,
+        "lod2": 4992
+      },
+      "bytes": {
+        "lod0": 5586136,
+        "lod1": 4358816,
+        "lod2": 4159824
+      }
+    },
+    {
+      "id": "archive",
+      "name": "档案馆",
+      "tier": "L2",
+      "center": [
+        -221.79,
+        -42.05
+      ],
+      "bbox": [
+        40.4,
+        20.5
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/archive.lod0.glb",
+        "lod1": "./assets/buildings/archive.lod1.glb",
+        "lod2": "./assets/buildings/archive.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 7060,
+        "lod1": 2956,
+        "lod2": 1648
+      },
+      "bytes": {
+        "lod0": 3483876,
+        "lod1": 3402868,
+        "lod2": 3298900
+      }
+    }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+ "count": 20,
+ "items": [
+  {
+   "id": 64661,
+   "name": "南大门（东）",
+   "viewerUrl": "/images/360/cjl3.html",
+   "local": [
+    9771.19,
+    36332.29
+   ]
+  },
+  {
+   "id": 64662,
+   "name": "行政楼",
+   "viewerUrl": "/images/360/cjl7.html",
+   "local": [
+    9649.88,
+    36195.26
+   ]
+  },
+  {
+   "id": 65738,
+   "name": "迎宾楼",
+   "viewerUrl": "/images/360/cjl4.html",
+   "local": [
+    9948.74,
+    36179.7
+   ]
+  },
+  {
+   "id": 64668,
+   "name": "第五教学大楼",
+   "viewerUrl": "/images/360/cjl6.html",
+   "local": [
+    9771.02,
+    36017.92
+   ]
+  },
+  {
+   "id": 64667,
+   "name": "图文信息中心",
+   "viewerUrl": "/images/360/cjl5.html",
+   "local": [
+    9654.91,
+    36016.31
+   ]
+  },
+  {
+   "id": 68049,
+   "name": "东大门",
+   "viewerUrl": "/images/360//STREETVIEW_360/68049_20131012175431723.html",
+   "local": [
+    9849.02,
+    35838.07
+   ]
+  },
+  {
+   "id": 64670,
+   "name": "校医院",
+   "viewerUrl": "/images/360/cjl24.html",
+   "local": [
+    9720.01,
+    35825.26
+   ]
+  },
+  {
+   "id": 64679,
+   "name": "北操场",
+   "viewerUrl": "/images/360/cjl20.html",
+   "local": [
+    9407.26,
+    35680.18
+   ]
+  },
+  {
+   "id": 64681,
+   "name": "地球广场",
+   "viewerUrl": "/images/360/cjl12.html",
+   "local": [
+    8960.86,
+    36379.06
+   ]
+  },
+  {
+   "id": 64682,
+   "name": "休闲实训中心",
+   "viewerUrl": "/images/360/cjl13.html",
+   "local": [
+    8877,
+    36504.4
+   ]
+  },
+  {
+   "id": 64671,
+   "name": "数理学院北侧草坪",
+   "viewerUrl": "/images/360/cjl23.html",
+   "local": [
+    9569.78,
+    35844.33
+   ]
+  },
+  {
+   "id": 64665,
+   "name": "第四教学楼",
+   "viewerUrl": "/images/360/cjl9.html",
+   "local": [
+    9437.67,
+    36125.64
+   ]
+  },
+  {
+   "id": 64676,
+   "name": "玉兰苑",
+   "viewerUrl": "/images/360/cjl17.html",
+   "local": [
+    9373.59,
+    35865.75
+   ]
+  },
+  {
+   "id": 64678,
+   "name": "金桂苑",
+   "viewerUrl": "/images/360/cjl16.html",
+   "local": [
+    9190,
+    35783.24
+   ]
+  },
+  {
+   "id": 64673,
+   "name": "4号学生宿舍南面草坪",
+   "viewerUrl": "/images/360/cjl19.html",
+   "local": [
+    9362.88,
+    35980.15
+   ]
+  },
+  {
+   "id": 64675,
+   "name": "月亮湖",
+   "viewerUrl": "/images/360/cjl18.html",
+   "local": [
+    9208.1,
+    35900.66
+   ]
+  },
+  {
+   "id": 64680,
+   "name": "生科学院南面草坪",
+   "viewerUrl": "/images/360/cjl21.html",
+   "local": [
+    9636.26,
+    35659.55
+   ]
+  },
+  {
+   "id": 64677,
+   "name": "大学生活动中心",
+   "viewerUrl": "/images/360/cjl15.html",
+   "local": [
+    9011.12,
+    35846.74
+   ]
+  },
+  {
+   "id": 64674,
+   "name": "紫藤苑",
+   "viewerUrl": "/images/360/cjl14.html",
+   "local": [
+    9088.2,
+    36015.63
+   ]
+  },
+  {
+   "id": 74007,
+   "name": "奉贤校区校史馆",
+   "viewerUrl": "/images/360//STREETVIEW_360/74007_20151214134001819.html",
+   "local": [
+    9630.78,
+    35967.96
+   ]
+  }
+ ],
+ "note": "krpano 1.0.8 页面；tiles/xml 已 404（2026-12 实测），viewerHtml 保存在 panoramas/ 供参考"
+}

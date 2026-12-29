@@ -1,0 +1,12 @@
+node_modules/
+dist/
+output/
+徐汇3D地图-单文件.html
+**/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+# School internal raw photo dumps (keep JSON metadata, reports & hand-drawn map; rebuildable via fetch-official-map.mjs)
+official-data/images/
+official-data/panorama-reference/
+official-data/panoramas/

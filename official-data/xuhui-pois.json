@@ -1,0 +1,690 @@
+{
+ "aedmachine": [
+  {
+   "id": 1067212,
+   "name": "AED六教服务台旁",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1067212_20260430095003733.jpg",
+   "localPhoto": "images/poi/1067212_20260430095003733.jpg",
+   "local": [
+    25.42,
+    -57.17
+   ]
+  },
+  {
+   "id": 1067215,
+   "name": "AED教苑楼B座106室",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1067215_20260430095950841.jpg",
+   "localPhoto": "images/poi/1067215_20260430095950841.jpg",
+   "local": [
+    213.74,
+    -5.22
+   ]
+  },
+  {
+   "id": 1067216,
+   "name": "AED东五宿舍楼一楼门内",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1067216_20260430094930249.jpg",
+   "localPhoto": "images/poi/1067216_20260430094930249.jpg",
+   "local": [
+    350.13,
+    127.68
+   ]
+  },
+  {
+   "id": 1068320,
+   "name": "AED校医院大厅外",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1068320_20260430103724647.jpg",
+   "localPhoto": "images/poi/1068320_20260430103724647.jpg",
+   "local": [
+    -227.7,
+    224.46
+   ]
+  },
+  {
+   "id": 1069515,
+   "name": "AED学思园留学生公寓一楼大堂总台",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1069515_20260611001403733.jpg",
+   "localPhoto": "images/poi/1069515_20260611001403733.jpg",
+   "local": [
+    -308.91,
+    25.77
+   ]
+  },
+  {
+   "id": 1070207,
+   "name": "AED羽毛球馆门外",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070207_20260611001405167.jpg",
+   "localPhoto": "images/poi/1070207_20260611001405167.jpg",
+   "local": [
+    -423.34,
+    26.39
+   ]
+  },
+  {
+   "id": 1070216,
+   "name": "AED球类馆门外",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070216_20260611001503733.jpg",
+   "localPhoto": "images/poi/1070216_20260611001503733.jpg",
+   "local": [
+    15.08,
+    66.65
+   ]
+  },
+  {
+   "id": 1070209,
+   "name": "AED香樟苑外墙",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070209_20260611001603733.jpg",
+   "localPhoto": "images/poi/1070209_20260611001603733.jpg",
+   "local": [
+    -299.82,
+    85.61
+   ]
+  },
+  {
+   "id": 1070210,
+   "name": "AED新图书馆服务台",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070210_20260611001703733.jpg",
+   "localPhoto": "images/poi/1070210_20260611001703733.jpg",
+   "local": [
+    -321.75,
+    -129.84
+   ]
+  },
+  {
+   "id": 1070211,
+   "name": "AED西十六学生宿舍一楼大厅",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070211_20260611001803733.jpg",
+   "localPhoto": "images/poi/1070211_20260611001803733.jpg",
+   "local": [
+    -409.89,
+    182.05
+   ]
+  },
+  {
+   "id": 1070212,
+   "name": "AED第三教学大楼门外",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//PLACE/1070212_20260611001903733.jpg",
+   "localPhoto": "images/poi/1070212_20260611001903733.jpg",
+   "local": [
+    339.65,
+    -18.4
+   ]
+  },
+  {
+   "id": 1072324,
+   "name": "AED国际教师教育中心1楼大厅",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    247.93,
+    239.79
+   ]
+  },
+  {
+   "id": 1072325,
+   "name": "AED国际教师教育中心2楼大厅",
+   "type": "aedmachine",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    248.77,
+    241.22
+   ]
+  }
+ ],
+ "restaurant": [
+  {
+   "id": 64833,
+   "name": "清真食堂",
+   "type": "restaurant",
+   "description": "香樟苑二楼西南角",
+   "officialPhoto": "/images/resize_1280x1024//POI/64833_20130626151836984.jpg",
+   "localPhoto": "images/poi/64833_20130626151836984.jpg",
+   "local": [
+    -342.63,
+    107.1
+   ]
+  },
+  {
+   "id": 64834,
+   "name": "生乐餐厅",
+   "type": "restaurant",
+   "description": "桃李居一楼",
+   "officialPhoto": "/images/resize_1280x1024//POI/64834_20130626151954876.jpg",
+   "localPhoto": "images/poi/64834_20130626151954876.jpg",
+   "local": [
+    -373.99,
+    88.36
+   ]
+  },
+  {
+   "id": 64835,
+   "name": "桃李居餐厅",
+   "type": "restaurant",
+   "description": "桃李居二楼",
+   "officialPhoto": "/images/resize_1280x1024//POI/64835_2013062615202265.jpg",
+   "localPhoto": "images/poi/64835_2013062615202265.jpg",
+   "local": [
+    -373.25,
+    99.62
+   ]
+  },
+  {
+   "id": 64836,
+   "name": "外宾楼餐厅",
+   "type": "restaurant",
+   "description": "外宾楼一楼",
+   "officialPhoto": "/images/resize_1280x1024//POI/64836_20130626152307447.jpg",
+   "localPhoto": "images/poi/64836_20130626152307447.jpg",
+   "local": [
+    -41.47,
+    108.13
+   ]
+  },
+  {
+   "id": 64837,
+   "name": "香樟苑餐厅",
+   "type": "restaurant",
+   "description": "香樟苑一楼、二楼",
+   "officialPhoto": "/images/resize_1280x1024//POI/64837_20130626152610660.jpg",
+   "localPhoto": "images/poi/64837_20130626152610660.jpg",
+   "local": [
+    -324.71,
+    84.19
+   ]
+  },
+  {
+   "id": 65417,
+   "name": "紫薇苑餐厅",
+   "type": "restaurant",
+   "description": "紫薇苑一楼、二楼",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    453.36,
+    -5.42
+   ]
+  },
+  {
+   "id": 65418,
+   "name": "学思园餐厅",
+   "type": "restaurant",
+   "description": "学术文化交流中心二楼",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -307.57,
+    22.76
+   ]
+  }
+ ],
+ "amusement": [
+  {
+   "id": 65034,
+   "name": "东部礼堂",
+   "type": "amusement",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/65034_2013062615413757.jpg",
+   "localPhoto": "images/poi/65034_2013062615413757.jpg",
+   "local": [
+    181.76,
+    -34.52
+   ]
+  },
+  {
+   "id": 65812,
+   "name": "留学生活动中心",
+   "type": "amusement",
+   "description": "远学楼",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    22.53,
+    15.3
+   ]
+  },
+  {
+   "id": 64999,
+   "name": "书吧",
+   "type": "amusement",
+   "description": "外宾楼一楼",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -54.83,
+    104.32
+   ]
+  }
+ ],
+ "medical": [
+  {
+   "id": 64976,
+   "name": "校医院",
+   "type": "medical",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/64976_20130627111646936.jpg",
+   "localPhoto": "images/poi/64976_20130627111646936.jpg",
+   "local": [
+    -241.74,
+    215.6
+   ]
+  }
+ ],
+ "traffic": [
+  {
+   "id": 64923,
+   "name": "教职工班车",
+   "type": "traffic",
+   "description": "东部礼堂西侧",
+   "officialPhoto": "/images/resize_1280x1024//POI/64923_2013062711430376.jpg",
+   "localPhoto": "images/poi/64923_2013062711430376.jpg",
+   "local": [
+    159.45,
+    -28.21
+   ]
+  }
+ ],
+ "bank": [
+  {
+   "id": 65019,
+   "name": "中国建设银行ATM机",
+   "type": "bank",
+   "description": "香樟苑一楼东门口",
+   "officialPhoto": "/images/resize_1280x1024//POI/65019_2013062711441363.jpg",
+   "localPhoto": "images/poi/65019_2013062711441363.jpg",
+   "local": [
+    -281.65,
+    97.89
+   ]
+  },
+  {
+   "id": 65024,
+   "name": "中国农业银行ATM机（东部）",
+   "type": "bank",
+   "description": "东部门卫室外墙上",
+   "officialPhoto": "/images/resize_1280x1024//POI/65024_20130627114628253.jpg",
+   "localPhoto": "images/poi/65024_20130627114628253.jpg",
+   "local": [
+    139.33,
+    -53.01
+   ]
+  },
+  {
+   "id": 65025,
+   "name": "平安银行ATM机（西部）",
+   "type": "bank",
+   "description": "香樟苑楼外东南角",
+   "officialPhoto": "/images/resize_1280x1024//POI/65025_20130627114701711.jpg",
+   "localPhoto": "images/poi/65025_20130627114701711.jpg",
+   "local": [
+    -292.98,
+    118.54
+   ]
+  },
+  {
+   "id": 65026,
+   "name": "平安银行ATM机（东部）",
+   "type": "bank",
+   "description": "东部礼堂入口大门旁",
+   "officialPhoto": "/images/resize_1280x1024//POI/65026_2013062711475784.jpg",
+   "localPhoto": "images/poi/65026_2013062711475784.jpg",
+   "local": [
+    199.63,
+    -41.46
+   ]
+  },
+  {
+   "id": 65027,
+   "name": "平安银行代理点",
+   "type": "bank",
+   "description": "西一西二教室一楼",
+   "officialPhoto": "/images/resize_1280x1024//POI/65027_20130627115417864.jpg",
+   "localPhoto": "images/poi/65027_20130627115417864.jpg",
+   "local": [
+    -227.65,
+    4.71
+   ]
+  },
+  {
+   "id": 65028,
+   "name": "中国银行ATM机",
+   "type": "bank",
+   "description": "香樟苑楼外东南角",
+   "officialPhoto": "/images/resize_1280x1024//POI/65028_20130627115513620.jpg",
+   "localPhoto": "images/poi/65028_20130627115513620.jpg",
+   "local": [
+    -291.72,
+    112.84
+   ]
+  },
+  {
+   "id": 65498,
+   "name": "中国农业银行ATM机（西部）",
+   "type": "bank",
+   "description": "综合办公楼一楼大厅",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -3.75,
+    102.92
+   ]
+  }
+ ],
+ "communication": [
+  {
+   "id": 64961,
+   "name": "学思西路公用电话亭",
+   "type": "communication",
+   "description": "第一教学楼东侧宣传栏旁",
+   "officialPhoto": "/images/resize_1280x1024//POI/64961_20130627160215376.jpg",
+   "localPhoto": "images/poi/64961_20130627160215376.jpg",
+   "local": [
+    -84.92,
+    -9.47
+   ]
+  },
+  {
+   "id": 64969,
+   "name": "学勤路公用电话亭",
+   "type": "communication",
+   "description": "西二南学生宿舍门口",
+   "officialPhoto": "/images/resize_1280x1024//POI/64969_20130627164834218.jpg",
+   "localPhoto": "images/poi/64969_20130627164834218.jpg",
+   "local": [
+    -235.03,
+    137.34
+   ]
+  }
+ ],
+ "accommodation": [
+  {
+   "id": 65041,
+   "name": "外宾楼",
+   "type": "accommodation",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/65041_20130627163230899.jpg",
+   "localPhoto": "images/poi/65041_20130627163230899.jpg",
+   "local": [
+    -31.91,
+    107.78
+   ]
+  },
+  {
+   "id": 65042,
+   "name": "学思园",
+   "type": "accommodation",
+   "description": "学术文化交流中心",
+   "officialPhoto": "/images/resize_1280x1024//POI/65042_20130627163404588.jpg",
+   "localPhoto": "images/poi/65042_20130627163404588.jpg",
+   "local": [
+    -306.48,
+    23.97
+   ]
+  }
+ ],
+ "shop": [
+  {
+   "id": 64938,
+   "name": "教育超市",
+   "type": "shop",
+   "description": "学人路公寓东侧",
+   "officialPhoto": "/images/resize_1280x1024//POI/64938_20130627163448416.jpg",
+   "localPhoto": "images/poi/64938_20130627163448416.jpg",
+   "local": [
+    -306.22,
+    134.1
+   ]
+  },
+  {
+   "id": 64945,
+   "name": "水果店(西部)",
+   "type": "shop",
+   "description": "西二南学生宿舍东南角",
+   "officialPhoto": "/images/resize_1280x1024//POI/64945_20130627163629571.jpg",
+   "localPhoto": "images/poi/64945_20130627163629571.jpg",
+   "local": [
+    -222.64,
+    186.01
+   ]
+  },
+  {
+   "id": 64958,
+   "name": "紫薇苑超市",
+   "type": "shop",
+   "description": "紫藤苑北侧",
+   "officialPhoto": "/images/resize_1280x1024//POI/64958_20130627163839556.jpg",
+   "localPhoto": "images/poi/64958_20130627163839556.jpg",
+   "local": [
+    450.18,
+    -40.94
+   ]
+  }
+ ],
+ "logistics": [
+  {
+   "id": 925871,
+   "name": "快递服务中心",
+   "type": "logistics",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -495.7,
+    61.84
+   ]
+  },
+  {
+   "id": 65030,
+   "name": "邮局",
+   "type": "logistics",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/65030_20130627164429700.jpg",
+   "localPhoto": "images/poi/65030_20130627164429700.jpg",
+   "local": [
+    66.13,
+    -14.68
+   ]
+  }
+ ],
+ "sports": [
+  {
+   "id": 65033,
+   "name": "东部操场",
+   "type": "sports",
+   "description": "东部操场",
+   "officialPhoto": "/images/resize_1280x1024//POI/65033_20130626153851990.jpg",
+   "localPhoto": "images/poi/65033_20130626153851990.jpg",
+   "local": [
+    454.82,
+    111.11
+   ]
+  },
+  {
+   "id": 65040,
+   "name": "羽毛球馆",
+   "type": "sports",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -456.56,
+    15.02
+   ]
+  },
+  {
+   "id": 65035,
+   "name": "篮球场(西部大操场西侧)",
+   "type": "sports",
+   "description": "西部大操场西侧",
+   "officialPhoto": "/images/resize_1280x1024//POI/65035_20130626154450740.jpg",
+   "localPhoto": "images/poi/65035_20130626154450740.jpg",
+   "local": [
+    -202.61,
+    104.77
+   ]
+  },
+  {
+   "id": 65039,
+   "name": "西部大操场",
+   "type": "sports",
+   "description": "西部大操场",
+   "officialPhoto": "/images/resize_1280x1024//POI/65039_20130626164707851.jpg",
+   "localPhoto": "images/poi/65039_20130626164707851.jpg",
+   "local": [
+    -137.8,
+    93.13
+   ]
+  },
+  {
+   "id": 65037,
+   "name": "篮球场(香樟苑南面)",
+   "type": "sports",
+   "description": "香樟苑南面",
+   "officialPhoto": "/images/resize_1280x1024//POI/65037_20130626154359804.jpg",
+   "localPhoto": "images/poi/65037_20130626154359804.jpg",
+   "local": [
+    -305.55,
+    179.52
+   ]
+  },
+  {
+   "id": 65038,
+   "name": "篮球场(丹桂苑南面)",
+   "type": "sports",
+   "description": "丹桂苑南面",
+   "officialPhoto": "/images/resize_1280x1024//POI/65038_20130626154635743.jpg",
+   "localPhoto": "images/poi/65038_20130626154635743.jpg",
+   "local": [
+    -398.37,
+    228.27
+   ]
+  }
+ ],
+ "bathroom": [
+  {
+   "id": 65031,
+   "name": "东部浴室",
+   "type": "bathroom",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/65031_20130627164556967.jpg",
+   "localPhoto": "images/poi/65031_20130627164556967.jpg",
+   "local": [
+    454.07,
+    -58.91
+   ]
+  },
+  {
+   "id": 65032,
+   "name": "西部浴室",
+   "type": "bathroom",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//POI/65032_20130627164653311.jpg",
+   "localPhoto": "images/poi/65032_20130627164653311.jpg",
+   "local": [
+    -382.37,
+    133.91
+   ]
+  }
+ ],
+ "itService": [
+  {
+   "id": 64983,
+   "name": "校园卡自助查询机(紫薇苑)",
+   "type": "itService",
+   "description": "紫薇苑一楼中门大厅",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    466.09,
+    -5.19
+   ]
+  },
+  {
+   "id": 64986,
+   "name": "校园卡自助服务终端(博文楼)",
+   "type": "itService",
+   "description": "信息办服务大厅内",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -328.72,
+    -51.35
+   ]
+  },
+  {
+   "id": 65017,
+   "name": "宿舍网络自助服务终端(博文楼)",
+   "type": "itService",
+   "description": "信息办大门旁",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    -304.73,
+    -22.54
+   ]
+  },
+  {
+   "id": 65018,
+   "name": "宿舍网络自助服务终端(紫薇苑)",
+   "type": "itService",
+   "description": "紫薇苑一楼中门大厅",
+   "officialPhoto": "/images/resize_1280x1024/default.jpg",
+   "localPhoto": "images/poi/default.jpg",
+   "local": [
+    465.07,
+    -3.59
+   ]
+  }
+ ],
+ "other": [
+  {
+   "id": 64927,
+   "name": "学生宿舍购电处（西部）",
+   "type": "other",
+   "description": "西二北学生宿舍北面",
+   "officialPhoto": "/images/resize_1280x1024//POI/64927_20130627165017919.jpg",
+   "localPhoto": "images/poi/64927_20130627165017919.jpg",
+   "local": [
+    -256.08,
+    140.35
+   ]
+  },
+  {
+   "id": 64928,
+   "name": "学生宿舍购电处（东部）",
+   "type": "other",
+   "description": "东二学生宿舍门口",
+   "officialPhoto": "/images/resize_1280x1024//POI/64928_20130627165132998.jpg",
+   "localPhoto": "images/poi/64928_20130627165132998.jpg",
+   "local": [
+    399.45,
+    16.8
+   ]
+  }
+ ]
+}

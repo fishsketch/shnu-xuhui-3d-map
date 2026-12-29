@@ -1,0 +1,42 @@
+{
+  "id": "yijiao",
+  "name": "第一教学大楼",
+  "officialId": 63541,
+  "panoId": 64280,
+  "center": [-148.5, -27.63],
+  "southMidLocalBlender": [8.58, -14.935],
+  "angleDeg": 8.934,
+  "footprint": {
+    "spineLength": 101.6,
+    "spineDepth": 16.25,
+    "wingWidth": 14.56,
+    "wingNorthDepth": 15.44
+  },
+  "heights": {
+    "plinth": 0.75,
+    "levels": 4,
+    "floorHeight": 4.05,
+    "wingEave": 16.95,
+    "wingRidgeH": 4.4,
+    "pavilionEave": 18.35,
+    "pavilionRidgeH": 3.8
+  },
+  "pavilion": {
+    "width": 15.2,
+    "southProjection": 2.4,
+    "depth": 12.0,
+    "porticoWidth": 16.0,
+    "porticoDepth": 4.6,
+    "porticoCanopyY": 4.35,
+    "porticoCanopyH": 1.0,
+    "outerColW": 1.05,
+    "innerColW": 0.72,
+    "corbels": 5
+  },
+  "wings": {
+    "baysPerWing": 10,
+    "stairBayWidth": 4.2,
+    "northCanopyWidth": 16.0,
+    "northCanopyDepth": 4.0
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "version": "1.0.0",
+  "source": "Sampled from official-data/images/buildings/ and official-data/panorama-reference/ (SHNU Xuhui Campus)",
+  "palette": [
+    {
+      "id": "shnu_red_brick",
+      "name": "上师大清水红砖",
+      "hex": "#B65E45",
+      "roughness": 0.86,
+      "metalness": 0.0,
+      "usage": "一教、5号楼(小红楼)、老图书馆、球类馆、二教等历史/红砖教学楼外墙"
+    },
+    {
+      "id": "yijiao_ochre_stucco",
+      "name": "窗下暖黄抹灰",
+      "hex": "#C9A347",
+      "roughness": 0.82,
+      "metalness": 0.0,
+      "usage": "一教、档案馆、老图书馆、5号楼窗间墙与窗下裙板"
+    },
+    {
+      "id": "warm_cream_plaster",
+      "name": "米白壁柱涂料",
+      "hex": "#E9E4D6",
+      "roughness": 0.78,
+      "metalness": 0.0,
+      "usage": "一教中央门楼壁柱与窗间墙、文苑楼线脚、教苑楼裙房外墙、音乐厅白墙"
+    },
+    {
+      "id": "travertine_stone",
+      "name": "暖灰洞石",
+      "hex": "#D4CBB8",
+      "roughness": 0.74,
+      "metalness": 0.0,
+      "usage": "桂林路正门石材门框、霞棐剧院浅石柱廊、窗台板与勒脚压顶"
+    },
+    {
+      "id": "concrete_canopy",
+      "name": "浅灰混凝土",
+      "hex": "#CFD2D0",
+      "roughness": 0.80,
+      "metalness": 0.0,
+      "usage": "一教门厅雨篷、校园混凝土广场、人行道与建筑台基"
+    },
+    {
+      "id": "slate_roof_tile",
+      "name": "深灰青瓦（航拍核心屋面）",
+      "hex": "#3D4046",
+      "roughness": 0.72,
+      "metalness": 0.05,
+      "usage": "一教、老图书馆、5号楼、档案馆等传统坡屋顶瓦面（航拍核心识别色）"
+    },
+    {
+      "id": "chinese_red_gable",
+      "name": "山花中国红",
+      "hex": "#8C3027",
+      "roughness": 0.80,
+      "metalness": 0.0,
+      "usage": "一教、5号楼门楼三角形山花与建筑红色装饰"
+    },
+    {
+      "id": "wenyuan_terracotta",
+      "name": "文苑砖红面砖",
+      "hex": "#B56856",
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "usage": "文苑楼高层与裙房暖砖红面砖立面"
+    },
+    {
+      "id": "xiafei_rust_clad",
+      "name": "霞棐深陶土板",
+      "hex": "#8F3C2C",
+      "roughness": 0.68,
+      "metalness": 0.05,
+      "usage": "霞棐剧院深陶土红挂板立面"
+    },
+    {
+      "id": "sandstone_tower",
+      "name": "暖沙米色塔楼砖",
+      "hex": "#CEB28B",
+      "roughness": 0.76,
+      "metalness": 0.0,
+      "usage": "新图书馆、教苑楼高层、综合办公楼暖沙米色面砖"
+    },
+    {
+      "id": "conference_espresso",
+      "name": "深褐石材幕墙",
+      "hex": "#574A45",
+      "roughness": 0.62,
+      "metalness": 0.05,
+      "usage": "西部会议中心深褐石材、综合办公楼低层花岗岩裙房"
+    },
+    {
+      "id": "window_mullion_dark",
+      "name": "深棕复古窗框",
+      "hex": "#43322A",
+      "roughness": 0.50,
+      "metalness": 0.15,
+      "usage": "木质/深色铝合金窗框、分格棂条与入口木门"
+    },
+    {
+      "id": "glass_day_slate",
+      "name": "建筑窗玻璃",
+      "hex": "#384C5A",
+      "roughness": 0.12,
+      "metalness": 0.20,
+      "usage": "全校建筑窗户与玻璃幕墙（夜间支持微弱暖黄自发光）"
+    },
+    {
+      "id": "camphor_foliage",
+      "name": "香樟悬铃木深绿",
+      "hex": "#3B5E34",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "usage": "香樟、悬铃木等乔木树冠（航拍主绿化基调）"
+    },
+    {
+      "id": "campus_lawn",
+      "name": "操场与校园草坪绿",
+      "hex": "#5B7E3E",
+      "roughness": 0.92,
+      "metalness": 0.0,
+      "usage": "东西部大操场草坪、学思湖周边绿地"
+    },
+    {
+      "id": "track_terracotta",
+      "name": "塑胶跑道红",
+      "hex": "#A84E3E",
+      "roughness": 0.84,
+      "metalness": 0.0,
+      "usage": "东西部大操场 400 米塑胶跑道"
+    }
+  ],
+  "groundAndContext": {
+    "asphalt_road": { "hex": "#5A5D62", "roughness": 0.88, "metalness": 0.0 },
+    "water_xuesi": { "hex": "#2F5852", "roughness": 0.08, "metalness": 0.15 },
+    "granite_plinth": { "hex": "#8A8A86", "roughness": 0.78, "metalness": 0.0 }
+  }
+}

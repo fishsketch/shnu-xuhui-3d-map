@@ -1,0 +1,125 @@
+# 总协调者路线图（ROADMAP）· 上师大徐汇 3D 校园地图高还原写实升级
+
+> 依据：`docs/AI-HANDOFF-PROMPT.md`（多 Agent 协作任务书，2026-12-29 版）。
+> 规则：**每个阶段（P0–P5）完成后停止并向用户汇报、请示，得到许可后再进入下一阶段。**
+> 当前状态：**P0 ✅ / P1 ✅ / P2 ✅（试点渲染已获用户确认，2026-12-29）**，已建立统一主数据层（`P3-A`）并托管至 GitHub 私有仓库；后续以**学校官方 2.5D 地图（`ditu.shnu.edu.cn` / `art/refs/official-ditu-25d-central.png` + 手绘总图 + `xuhui-buildings.json`）为主基准**，按第 4 节大纲逐步推进。
+
+---
+
+## 1. 目标与交付形态（摘要）
+
+- **目标**：摆脱"贴图方盒子"质感，做出校园感强、比例真实、材质与光影细腻的 3D 校园。
+- **视觉主基准（2026-12-29 校准）**：**以学校官方 2.5D 校园地图（`art/refs/official-ditu-25d-central.png`、`official-data/xuhui-hand-drawn-map.jpg`、`official-data/xuhui-buildings.json`）为第一优先基准**，辅以 `official-data/images/buildings/`（256 张）与 `panorama-reference/`（20 组六面图）做近景立面核对（详见 `art/refs/official-map-diff.md`）。
+- **路线**：学习 `sysu_guangzhou_south_campus_3d_map` 的工程管线（Python/Shapely 矢量 → Blender 无头 `bpy` 批量程序化建模 → GLB → Three.js），但**不做 0.6× 竖向压缩**，采用 **1:1 真实比例 + 写实 PBR + 烘焙 AO/光照**。
+- **建模方式**：全部由 AI 编写 `bpy` 脚本，用 `blender -b -P script.py` 无头批量生成（不手工建模）。
+- **交付**：从"单文件 1 MB 离线 HTML"升级为**可部署到 Web 服务器的标准多文件 Web 应用**（静态资源自托管 `public/`，按需流式加载 GLB/贴图）；旧单文件构建保留为 `npm run build:offline`（legacy）。
+- **Dev 环境**：Node v24.19.0、npm 11.17.0、Python 3.12.6（Shapely/PIL/NumPy）、**便携版 Blender 4.2.9 LTS 已安装于 `H:\tools\blender\blender.exe`**、`@gltf-transform/*` + `meshoptimizer` + 本地 Draco/Basis 解码器已就位。
+
+---
+
+## 2. 基线与试点实测（P0 / P2 结果，2026-12-29）
+
+| 检查 / 指标 | P0 基线（旧单文件） | P2 试点（一教 L1 + 档案馆 L2） |
+|---|---|---|
+| `tsc --noEmit` / `npm run build` / `npm run validate` / `npm run check:scene` / `npm run report` | 全部通过（validate：127 道路 / 183 路口 / 131 建筑，0 冲突；report：复核 24 / 97） | 全部通过（0 错误；`dist/` 多文件构建正常；`check:scene` 129 目的地 / 390 条导航样本通过） |
+| 试点 GLB 几何与体积 | — | `yijiao` LOD0 **19,118 tris**（5.33 MB）/ LOD1 **8,222 tris**（4.16 MB）；`archive` LOD0 **7,060 tris**（3.32 MB）/ LOD1 **2,956 tris**（3.25 MB） |
+| 8 固定视角 / 试点实测 | 全校鸟瞰 `mid`：241 calls / 1,115,022 tris / 6 ms；一教正面：109 calls / 1,089,445 tris / 7 ms | 一教正面 `high`：**121 calls / 1,439,239 tris / 6 ms**；45° 航拍：**136 calls / 1,442,911 tris / 4 ms**；0 JS/WebGL 报错 |
+| 资产与对比图 | `docs/baseline/`（11 张 PNG + `stats.json`） | `docs/pilot/`（3 张 Cycles 验证图 + 3 张实时 WebGL 对比图 + `stats.json`） |
+
+**对照任务书预算与 P3 重点**：高清 ≤150 万 / 均衡 ≤60 万 / 流畅 ≤25 万三角形；calls ≤150；GLB+贴图 ≤60 MB、首屏 ≤8 MB → **P3 需将共享 PBR 纹理从单栋 GLB 拆分为外部共享 KTX2/WebP 纹理（把单栋 L2 压至 `< 150 KB`），并在 P4 用 LOD + 实例化把均衡/流畅档三角形压入预算**。
+
+---
+
+## 3. 角色分工与仓库协同（统一推进模式）
+
+| 代号 | 角色 | 关键交付 | 状态 / 负责方 |
+|---|---|---|---|
+| **A** | **总协调者** | `docs/ROADMAP.md`、`docs/COLLAB-STATUS.md`、GitHub 私有仓库同步 | ✅ 已接管统一协调（Antigravity） |
+| **B** | **美术研究** | `docs/BENCHMARK-NOTES.md`、`docs/ART-BIBLE.md`、`art/palette.json`、`art/refs/`（含官方 2.5D 地图基准） | ✅ 已完成（闸门 1） |
+| **C** | **数据工程** | `scripts/build_master_geojson.py` → `data/buildings.master.geojson`（259 栋）、`data/ground-2d.geojson`（129 要素） | ✅ 基础版已生成，后续按官方 2.5D 地图收敛 24 条复核项 |
+| **D** | **Blender 管线工程** | `H:\tools\blender`（4.2.9 LTS）、`tools/blender/lib/`、`tools/blender/build_all.py`、`tools/compress-glb.mjs` | ✅ 试点已跑通（闸门 2） |
+| **E1–E4** | **地标建模（L1 + L2/L3）** | 剩余 13 栋 L1 地标精模 + 全校 ~80 栋 L2 + 128 栋 L3 校外街区 | ⏳ P3-B / P3-C 按大纲分批推进 |
+| **F** | **地面与植被** | 官方 2.5D 风格 5 种写实树种、桂林路车道标线与停车区、上澳塘运河石驳岸、256 m 地面分块烘焙 | ⏳ P3-D（解决最明显观感差距） |
+| **G** | **Three.js 渲染集成** | 共享外部纹理 + 流式 LOD 预算达标、AgX + N8AO + PCSS + 后期链、四时段预设、保留碰撞导航 | ⏳ P4 |
+| **H** | **视觉与回归 QA** | `docs/RESULT.md`（8 视角×多时段对比图、`__campusStats`）、全交互回归、GitHub 终版推送 | ⏳ P5 |
+
+协同约定：**所有阶段产物均纳入 GitHub 私有仓库 `fishsketch/shnu-xuhui-3d-map` 版本管理**（跳过 `node_modules/`、`dist/`、`output/` 及 `official-data/` 原始大容量图片包）。
+
+---
+
+## 4. 阶段执行大纲（P0–P5 逐步改造路线）
+
+### P0 · 基线建立 ✅（2026-12-29 完成）
+- 跑通现有 build/validate/check:scene/report/dev；采集 8 固定视角 + 4 时段基线截图与 `__campusStats`；输出 `docs/baseline/`。
+
+### P1 · 研究与数据规范 ✅（2026-12-29 完成）
+- 输出 `docs/BENCHMARK-NOTES.md`、`docs/ART-BIBLE.md`、`art/palette.json`（16 主色）、`art/refs/`（14 栋 L1 + 档案馆参考卡），并确立**学校官方 2.5D 地图**为第一视觉基准（`art/refs/official-ditu-25d-central.png` + `art/refs/official-map-diff.md`）。
+
+### P2 · Blender 管线打通试点 ✅（2026-12-29 完成，用户确认满意）
+- 安装便携 Blender 4.2.9 LTS 至 `H:\tools\blender`；搭建 `tools/textures/generate_textures.py`、`tools/blender/lib/`、`tools/compress-glb.mjs`、`src/scene/glbLoader.ts`。
+- 完成 **一教（L1）+ 档案馆（L2）** 试点生成、Cycles AO 烘焙与 Three.js 实时加载对比（0 报错）。
+
+### P3 · 全校资产批量升级（按官方文档 + 官方 2.5D 地图分 4 步推进）
+1. **P3-A · 统一主数据层与官方地图校准（基础版已完成 ✅）**
+   - 通过 `scripts/build_master_geojson.py` 生成 `data/buildings.master.geojson`（131 校内 + 128 校外）与 `data/ground-2d.geojson`（127 道路 + 东西校界）。
+   - 后续按官方 2.5D 地图核对 `xuhui-vs-scene-report.md` 中的 24 条复核项（宿舍连廊/裙房轮廓、校门位置、屋顶类型细分）。
+2. **P3-B · 剩余 13 栋 L1 核心地标精模（按官方 2.5D 地图 + 实景照片）**
+   - **批 1（东部核心）**：文苑楼（14 层砖红+白框+弧形顶冠+拱廊+青铜鼎）、教苑楼（塔楼+弧形裙房+顶部标志性白色镂空花架）、霞棐剧院（深陶土红+东侧悬挑+石柱廊）、音乐厅（白墙红柱+深灰雨篷）、学思湖湖心亭与九曲桥（六角亭+石驳岸+陶行知像）。
+   - **批 2（西部核心）**：新图书馆、老图书馆（红砖灰瓦）、5 号楼小红楼、西部会议中心（深褐石材+双玻璃金字塔天窗）、球类馆（红砖+白柱框+菱形木门）、综合办公楼（暖沙米塔楼+深褐花岗岩裙房）。
+   - **批 3（两校门）**：桂林路 100 号正门（洞石门框+双侧白色菱形锥镂空花格墙）、桂林路 81 号东门。
+3. **P3-C · 全校 L2（~80 栋）+ L3（128 栋）批量生成与共享贴图瘦身**
+   - **关键优化**：把 `red_brick` / `slate_tile` / `ochre_stucco` / `cream_plaster` 等共享基础贴图抽离到 `public/assets/textures/`（KTX2/WebP），GLB 仅保留几何体 + 各自轻量化 `AO` 贴图，将单栋 L2 GLB 体积从 3.3 MB 降至 `< 150 KB`，全校总体积严格控制在 `≤ 60 MB`、首屏 `≤ 8 MB`。
+   - 批量生成全部 L2 教学/宿舍/食堂楼体与 L3 校外街区低模（屋顶色随机变化 + 夜间窗灯）。
+4. **P3-D · 官方 2.5D 地图风格植被、路网标线、水系驳岸与地面烘焙（解决最明显观感差距）**
+   - **植被升级**：用 Blender 生成 5 种写实低模树种（香樟、悬铃木、垂柳、水杉、银杏）替代现有几何绿球，配修剪绿篱与树池行道树，输出 `data/vegetation.json`。
+   - **路网与停车区**：按官方 2.5D 地图升级桂林路深色沥青、双黄线、白色虚线、直行/转弯箭头、斑马线、绿化中分带与校内水泥停车棚。
+   - **上澳塘运河与园路**：升级碧蓝清澈水面、石砌驳岸、白色沿河栏杆、拱桥与东区弯曲园路铺装。
+   - **地面分块烘焙**：按 256 m × 256 m 分块在 Blender 中正交烘焙草地斑驳、铺装纹理与树荫 AO，彻底消除多层多边形 z-fighting。
+
+### P4 · Three.js 渲染集成与性能预算达标（G）
+- 在 `src/scene/glbLoader.ts` 接入全校流式 LOD 加载与共享纹理缓存，确保 **均衡档 ≤ 60 万 tris、流畅档 ≤ 25 万 tris、Draw Calls ≤ 150**。
+- 接入 N8AO / 近景 PCSS 软阴影 / pmndrs `postprocessing`（泛光/高度雾/暗角）联动三档画质；重调晴/黄昏/雨/夜四时段预设（夜间路灯与窗灯用着色器/洗墙贴花解析）；完整保留碰撞、A* 路网导航、`G` 搜索、`P` 巡航、`M` 小地图与 URL 分享。
+
+### P5 · 8 视角 × 多时段验收与收尾（H, A）
+- 生成 `docs/RESULT.md`（8 固定视角 × 晴/黄昏/夜前后对比图 + `__campusStats` 压测记录）；完成全快捷键与交互回归；清理临时文件；更新 `README.md` 并推送终版到 GitHub。
+
+---
+
+## 5. 每个阶段的停止点（用户确认）
+
+| 停止点 | 时机 | 需要用户确认/提供 |
+|---|---|---|
+| ✅ 已过 | **P0 + P1 + P2 试点** | 用户已确认一教/档案馆渲染满意，指示托管 GitHub 并按官方 2.5D 地图列大纲推进 |
+| 闸门 3 | **P3-B 批 1 / P3-D 完成后** | 东区地标（文苑/教苑/霞棐/学思湖）与官方 2.5D 风格树木/道路/运河改造对比图验收 |
+| 闸门 4 | **P4 集成完成后** | 均衡/流畅档三角形与帧率达标确认 + 四时段画面验收 |
+| 闸门 5 | **P5 验收收尾** | 8 视角终版验收，正式结项 |
+
+---
+
+## 6. 新增目录/产物约定
+
+| 路径 | 归属 | 说明 |
+|---|---|---|
+| `docs/BENCHMARK-NOTES.md`、`docs/ART-BIBLE.md`、`docs/COLLAB-STATUS.md`、`docs/RESULT.md` | B / A / H | 规范、协作状态与验收文档 |
+| `art/palette.json`、`art/refs/` | B | 16 色板、14 地标参考卡、官方 2.5D 地图主基准（`official-ditu-25d-central.png`） |
+| `data/buildings.master.geojson`、`data/ground-2d.geojson`、`data/vegetation.json` | C / F | 统一建筑/道路/种植主数据层 |
+| `assets-src/landmarks/<id>.spec.json`、`assets-src/textures/` | E / D | 地标参数规范与程序化无缝 PBR 贴图 |
+| `tools/blender/lib/`、`tools/blender/build_all.py`、`tools/compress-glb.mjs` | D | bpy 建模/烘焙/LOD/导出与 Meshopt 压缩管线 |
+| `public/assets/buildings/`、`public/assets/ground/`、`public/assets/vegetation/`、`public/decoders/` | D/E/F | 运行时自托管 GLB/贴图与本地解码器 |
+| `docs/baseline/`、`docs/pilot/` | H | P0 基线与 P2 试点对比档案 |
+
+---
+
+## 7. 风险与触发重规划条件（任务书 §9）
+
+1. `ditu.shnu.edu.cn` 仅限校内网/VPN 访问；未连 VPN 时以已存档的 `art/refs/official-ditu-25d-central.png`、`xuhui-hand-drawn-map.jpg` 与 `xuhui-buildings.json` 为准，连 VPN 后可用 `tools/capture-official-ditu.py` 补抓全区高倍图。
+2. 共享纹理拆出后若导致浏览器并发请求过多或首屏超过 8 MB，需改用 KTX2 压缩图集合并材质。
+3. 均衡档三角形 > 60 万或帧时间 > 33 ms 时，优先收紧 `lod1`/`lod2` 切换距离与树木实例化面数。
+4. 替换新建筑/地面后若出现路网导航、碰撞或小地图错位，立即回退对应渲染偏移并核对 `master.geojson`。
+
+---
+
+## 8. 变更记录
+
+- **2026-12-29 (P0)**：基线采集（11 张截图 + stats.json + baseline README）；tsc/build/validate/check:scene/report 全通过；路线图建立。
+- **2026-12-29 (P1+P2)**：完成 16 色板、美术规范、14 L1 清单、Blender 4.2.9 LTS 安装、`bpy` 管线与一教/档案馆试点（0 报错通过）；用户确认试点效果并要求托管 GitHub、以官方 2.5D 地图为主基准列大纲推进 P3–P5；新增 `scripts/build_master_geojson.py` 生成 `data/buildings.master.geojson` 与 `data/ground-2d.geojson`。

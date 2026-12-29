@@ -1,0 +1,173 @@
+{
+ "capturedAt": "2026-12-29",
+ "viewport": [
+  1280,
+  720
+ ],
+ "quality": "mid",
+ "note": "bootMs 含 dev server 按需编译与本机 webview 等待，仅作同环境对比；frameMs 为 renderer.render 单帧耗时（手动 frame() 测量）",
+ "views": [
+  {
+   "name": "v1-overview",
+   "view": "-10,710,685,-10,20",
+   "bootMs": 5995,
+   "calls": 241,
+   "cam": [
+    -10,
+    710,
+    685
+   ],
+   "dpr": 1.0000000298023224,
+   "frameMs": 6,
+   "ok": true,
+   "quality": "mid",
+   "title": "上海师范大学徐汇校区 · 3D 实景校园地图",
+   "triangles": 1115022,
+   "pngBytes": 1185743
+  },
+  {
+   "name": "v2-yijiao",
+   "view": "-112,22,34,-150,-30",
+   "bootMs": 7890,
+   "calls": 109,
+   "cam": [
+    -112,
+    22,
+    34
+   ],
+   "dpr": 1,
+   "frameMs": 7,
+   "ok": true,
+   "quality": "mid",
+   "title": "上海师范大学徐汇校区 · 3D 实景校园地图",
+   "triangles": 1089445,
+   "pngBytes": 765586
+  },
+  {
+   "name": "v3-wenyuan",
+   "view": "300,42,-60,235,-140",
+   "bootMs": 7363,
+   "calls": 100,
+   "cam": [
+    300,
+    42,
+    -60
+   ],
+   "dpr": 1,
+   "frameMs": 7,
+   "ok": true,
+   "quality": "mid",
+   "title": "上海师范大学徐汇校区 · 3D 实景校园地图",
+   "triangles": 1087472,
+   "pngBytes": 1191674
+  },
+  {
+   "name": "v4-lake",
+   "view": "300,46,78,300,-14",
+   "bootMs": 8115,
+   "calls": 113,
+   "cam": [
+    300,
+    46,
+    78
+   ],
+   "dpr": 1,
+   "frameMs": 5,
+   "ok": true,
+   "quality": "mid",
+   "title": "上海师范大学徐汇校区 · 3D 实景校园地图",
+   "triangles": 1092886,
+   "pngBytes": 1148605
+  },
+  {
+   "name": "v5-library",
+   "view": "-296,30,-78,-338,-135",
+   "bootMs": 8379,
+   "calls": 75,
+   "cam": [
+    -296,
+    30,
+    -78
+   ],
+   "frameMs": 6,
+   "ok": true,
+   "triangles": 1055340,
+   "pngBytes": -1
+  },
+  {
+   "name": "v6-gate",
+   "view": "60,38,10,100,-46",
+   "bootMs": 9013,
+   "calls": 107,
+   "cam": [
+    60,
+    38,
+    10
+   ],
+   "frameMs": 16,
+   "ok": true,
+   "triangles": 1089450,
+   "pngBytes": 1334772
+  },
+  {
+   "name": "v7-dorm",
+   "view": "-40,60,240,-30,290",
+   "bootMs": 9038,
+   "calls": 73,
+   "cam": [
+    -40,
+    60,
+    240
+   ],
+   "frameMs": 4,
+   "ok": true,
+   "triangles": 1062666,
+   "pngBytes": 584497
+  },
+  {
+   "name": "v8-stadium",
+   "view": "-150,16,172,-150,120",
+   "bootMs": 8756,
+   "calls": 131,
+   "cam": [
+    -150,
+    16,
+    172
+   ],
+   "frameMs": 7,
+   "ok": true,
+   "triangles": 1095987,
+   "pngBytes": 704955
+  },
+  {
+   "name": "v3-wenyuan-sunset",
+   "query": "time=sunset&view=300,42,-60,235,-140",
+   "bootMs": 8729,
+   "calls": 100,
+   "frameMs": 8,
+   "ok": true,
+   "triangles": 1087472,
+   "pngBytes": 1038561
+  },
+  {
+   "name": "v3-wenyuan-night",
+   "query": "time=night&view=300,42,-60,235,-140",
+   "bootMs": 9415,
+   "calls": 100,
+   "frameMs": 5,
+   "ok": true,
+   "triangles": 1087472,
+   "pngBytes": 788723
+  },
+  {
+   "name": "v3-wenyuan-rain",
+   "query": "time=rain&view=300,42,-60,235,-140",
+   "bootMs": 9207,
+   "calls": 101,
+   "frameMs": 5,
+   "ok": true,
+   "triangles": 1087472,
+   "pngBytes": 1077208
+  }
+ ]
+}

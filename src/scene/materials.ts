@@ -1,0 +1,1101 @@
+import * as THREE from 'three';
+
+/**
+ * 程序化 PBR 材质工厂。所有贴图均由 Canvas 实时绘制，不依赖任何外部素材。
+ *
+ * 地面分层约定：所有贴地的面（草地、铺装、人行道、路面、路口）按“层号”使用 polygonOffset，
+ * 层号越大越靠上绘制。这样即使两层高度只差 2 厘米，在远景也不会深度冲突闪烁。
+ * 铺装类贴图使用“世界坐标 UV”，互相重叠时颜色完全一致，因此同层重叠不可见。
+ */
+
+export const LAYER = {
+  ground: 1,
+  grass: 3,
+  planting: 5,
+  pitch: 7,
+  paving: 8,
+  aoRing: 12,
+  sidewalk: 14,
+  footway: 16,
+  asphalt: 20,
+  junction: 24,
+  marking: 28,
+} as const;
+
+const managedTextures: THREE.Texture[] = [];
+const wettableMaterials: Array<{ mat: THREE.MeshStandardMaterial; dryRoughness: number; dryColor: THREE.Color }> = [];
+
+export function setTextureAnisotropy(level: number): void {
+  for (const tex of managedTextures) {
+    if (tex.anisotropy===level) continue;
+    tex.anisotropy = level;
+    tex.needsUpdate = true;
+  }
+}
+
+/** 雨天：沥青与铺装变暗、变光滑，呈现湿反光 */
+export function setWetSurface(isWet: boolean): void {
+  for (const item of wettableMaterials) {
+    item.mat.roughness = isWet ? Math.min(item.dryRoughness, 0.28) : item.dryRoughness;
+    item.mat.color.copy(item.dryColor).multiplyScalar(isWet ? 0.72 : 1);
+  }
+}
+
+function registerWettable(mat: THREE.MeshStandardMaterial, dryRoughness: number): THREE.MeshStandardMaterial {
+  wettableMaterials.push({ mat, dryRoughness, dryColor: mat.color.clone() });
+  return mat;
+}
+
+type Ctx = CanvasRenderingContext2D;
+
+function makeCanvas(w: number, h: number): [HTMLCanvasElement, Ctx] {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w));
+  canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext('2d')!;
+  return [canvas, ctx];
+}
+
+interface TextureOptions {
+  /** 为 true 时贴图是颜色图（sRGB），否则是数据图（凹凸等） */
+  color?: boolean;
+  /** UV 平铺周期（米）。贴图自身表示 repeat[0] × repeat[1] 米 */
+  repeat?: [number, number];
+  clamp?: boolean;
+}
+
+function toTexture(canvas: HTMLCanvasElement, opts: TextureOptions = {}): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = opts.color === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  if (opts.clamp) {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+  } else {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(opts.repeat?.[0] ?? 1, opts.repeat?.[1] ?? 1);
+  }
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  managedTextures.push(tex);
+  return tex;
+}
+
+function seededRandom(seed: number): () => number {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+/** 可平铺的双线性值噪声：格点随机数按 period 取模，保证四周无缝 */
+function makeTileableNoise(size: number, period: number, seed: number): Float32Array {
+  const rand = seededRandom(seed);
+  const lattice = new Float32Array(period * period);
+  for (let i = 0; i < lattice.length; i++) lattice[i] = rand();
+  const out = new Float32Array(size * size);
+  const cell = size / period;
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y++) {
+    const gy = y / cell;
+    const y0 = Math.floor(gy) % period;
+    const y1 = (y0 + 1) % period;
+    const ty = smooth(gy - Math.floor(gy));
+    for (let x = 0; x < size; x++) {
+      const gx = x / cell;
+      const x0 = Math.floor(gx) % period;
+      const x1 = (x0 + 1) % period;
+      const tx = smooth(gx - Math.floor(gx));
+      const a = lattice[y0 * period + x0] * (1 - tx) + lattice[y0 * period + x1] * tx;
+      const b = lattice[y1 * period + x0] * (1 - tx) + lattice[y1 * period + x1] * tx;
+      out[y * size + x] = a * (1 - ty) + b * ty;
+    }
+  }
+  return out;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+const clamp255 = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
+
+// ---------------------------------------------------------------------------
+// 地面类
+// ---------------------------------------------------------------------------
+
+/** 校园草坪：两个倍频的值噪声叠加细碎草叶噪点，色彩比纯绿更沉稳 */
+export function createGrassMaterial(): THREE.MeshStandardMaterial {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const low = makeTileableNoise(size, 4, 11);
+  const mid = makeTileableNoise(size, 13, 23);
+  const fine = makeTileableNoise(size, 96, 37);
+  const img = ctx.createImageData(size, size);
+  const dark = [72, 117, 71];
+  const light = [141, 167, 99];
+  for (let i = 0; i < size * size; i++) {
+    const n = low[i] * 0.5 + mid[i] * 0.3 + fine[i] * 0.2;
+    const d = fine[i] > 0.82 ? 1 : fine[i] < 0.16 ? -1 : 0;
+    for (let c = 0; c < 3; c++) {
+      const v = dark[c] + (light[c] - dark[c]) * n + d * 16;
+      img.data[i * 4 + c] = clamp255(v);
+    }
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const map = toTexture(canvas, { repeat: [1 / 26, 1 / 26] });
+  return new THREE.MeshStandardMaterial({
+    map,
+    roughness: 0.96,
+    metalness: 0,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.grass,
+  });
+}
+
+/** 校外城市基底：浅暖灰混凝土，带大尺度色斑 */
+export function createCityGroundMaterial(): THREE.MeshStandardMaterial {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const low = makeTileableNoise(size, 3, 5);
+  const fine = makeTileableNoise(size, 128, 91);
+  const img = ctx.createImageData(size, size);
+  for (let i = 0; i < size * size; i++) {
+    const n = (low[i] - 0.5) * 8 + (fine[i] - 0.5) * 10;
+    img.data[i * 4] = clamp255(181 + n);
+    img.data[i * 4 + 1] = clamp255(178 + n);
+    img.data[i * 4 + 2] = clamp255(170 + n);
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const map = toTexture(canvas, { repeat: [1 / 52, 1 / 52] });
+  return registerWettable(
+    new THREE.MeshStandardMaterial({
+      map,
+      roughness: 0.93,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -LAYER.ground,
+    }),
+    0.93
+  );
+}
+
+/** 树池 / 花坛里的深色种植土 */
+export function createSoilMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: 0x5a4a3a,
+    roughness: 0.98,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.planting,
+  });
+}
+
+export type AsphaltKind = 'main' | 'city' | 'arterial' | 'plain';
+
+/**
+ * 沥青路面。贴图横向铺满整条路宽，纵向一个 tileLength 米。
+ * main / city：白色虚线中线 + 实线边线；arterial：双黄线 + 车道虚线；plain：无标线。
+ */
+export function createAsphaltMaterial(kind: AsphaltKind, roadWidth: number, tileLength = 12): THREE.MeshStandardMaterial {
+  const pxPerM = 36;
+  const W = Math.round(roadWidth * pxPerM);
+  const H = Math.round(tileLength * pxPerM);
+  const [canvas, ctx] = makeCanvas(W, H);
+  const [bumpCanvas, bctx] = makeCanvas(W, H);
+  const rand = seededRandom(17 + kind.length * 7);
+  ctx.fillStyle = '#5d6167';
+  ctx.fillRect(0, 0, W, H);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, W, H);
+  // 沥青骨料颗粒
+  for (let i = 0; i < W * H * 0.22; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const v = 78 + rand() * 46;
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.25 + rand() * 0.35})`;
+    ctx.fillRect(x, y, 1 + rand() * 1.6, 1 + rand() * 1.6);
+    bctx.fillStyle = rand() > 0.5 ? 'rgba(180,180,180,0.5)' : 'rgba(70,70,70,0.5)';
+    bctx.fillRect(x, y, 1.4, 1.4);
+  }
+  // 车辙处略微压暗
+  const track = (u: number) => {
+    const g = ctx.createLinearGradient((u - 0.08) * W, 0, (u + 0.08) * W, 0);
+    g.addColorStop(0, 'rgba(20,22,25,0)');
+    g.addColorStop(0.5, 'rgba(20,22,25,0.16)');
+    g.addColorStop(1, 'rgba(20,22,25,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect((u - 0.08) * W, 0, 0.16 * W, H);
+  };
+  track(0.3);
+  track(0.7);
+  const lineW = (m: number) => (m / roadWidth) * W;
+  const white = 'rgba(236,236,232,0.9)';
+  const yellow = 'rgba(232,190,64,0.92)';
+  const solid = (u: number, m: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(u * W - lineW(m) * 0.5, 0, lineW(m), H);
+  };
+  // 虚线：一个纵向周期内先画 dash 米，其余留空
+  const dashed = (u: number, m: number, dash: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(u * W - lineW(m) * 0.5, 0, lineW(m), (dash / tileLength) * H);
+  };
+  if (kind === 'main' || kind === 'city') {
+    dashed(0.5, 0.15, 4, white);
+    solid(0.045, 0.15, white);
+    solid(0.955, 0.15, white);
+  } else if (kind === 'arterial') {
+    solid(0.5 - 0.22 / roadWidth, 0.15, yellow);
+    solid(0.5 + 0.22 / roadWidth, 0.15, yellow);
+    dashed(0.5 - 3.15 / roadWidth, 0.15, 4, white);
+    dashed(0.5 + 3.15 / roadWidth, 0.15, 4, white);
+    solid(0.045, 0.18, white);
+    solid(0.955, 0.18, white);
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    map: toTexture(canvas),
+    bumpMap: toTexture(bumpCanvas, { color: false }),
+    bumpScale: 0.05,
+    roughness: 0.86,
+    metalness: 0.02,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.asphalt,
+  });
+  return registerWettable(mat, 0.86);
+}
+
+/** 路口 / 道路尽端的素沥青圆面：与路面同一种骨料贴图（不画标线），贴图周期 6 米与圆面 UV 一致 */
+export function createJunctionMaterial(_kind: AsphaltKind): THREE.MeshStandardMaterial {
+  const mat = createAsphaltMaterial('plain', 6, 6);
+  mat.polygonOffsetUnits = -LAYER.junction;
+  return mat;
+}
+
+export function createCurbMaterial(): THREE.MeshStandardMaterial {
+  return registerWettable(
+    new THREE.MeshStandardMaterial({ color: 0xb7b3aa, roughness: 0.82, side: THREE.DoubleSide }),
+    0.82
+  );
+}
+
+/**
+ * 人行道砖。tileMeters 为贴图边长对应的米数；tactile 为 true 时中间加黄色盲道。
+ * 贴图 u 方向横跨人行道宽度 0..1。
+ */
+export function createSidewalkMaterial(kind: 'campus' | 'city' | 'footway', width: number): THREE.MeshStandardMaterial {
+  const pxPerM = 64;
+  const tile = 2.0;
+  const W = Math.round(width * pxPerM);
+  const H = Math.round(tile * pxPerM);
+  const [canvas, ctx] = makeCanvas(W, H);
+  const [bump, bctx] = makeCanvas(W, H);
+  const rand = seededRandom(kind === 'city' ? 41 : kind === 'campus' ? 43 : 47);
+  ctx.fillStyle = '#c3bfb5';
+  ctx.fillRect(0, 0, W, H);
+  bctx.fillStyle = '#c8c8c8';
+  bctx.fillRect(0, 0, W, H);
+  // 0.5 米方砖
+  const n = Math.round(tile / 0.5);
+  const cellH = H / n;
+  for (let r = 0; r < n; r++) {
+    const offset = (r % 2) * 0.25;
+    for (let x = -0.5 + offset; x < width / 0.5; x += 1) {
+      const shade = (rand() - 0.5) * 16;
+      ctx.fillStyle = `rgb(${clamp255(197 + shade)},${clamp255(193 + shade)},${clamp255(183 + shade)})`;
+      ctx.fillRect(x * cellH + 1, r * cellH + 1, cellH - 2, cellH - 2);
+    }
+  }
+  // 砖缝
+  ctx.strokeStyle = 'rgba(112,108,100,0.55)';
+  ctx.lineWidth = 2;
+  bctx.strokeStyle = '#707070';
+  bctx.lineWidth = 2;
+  for (let r = 0; r <= n; r++) {
+    ctx.beginPath();
+    ctx.moveTo(0, r * cellH);
+    ctx.lineTo(W, r * cellH);
+    ctx.stroke();
+  }
+  if (kind === 'city') {
+    // 盲道
+    const cx = W / 2;
+    const sw = 0.32 * pxPerM;
+    ctx.fillStyle = '#d6ad3a';
+    ctx.fillRect(cx - sw / 2, 0, sw, H);
+    ctx.fillStyle = 'rgba(120,90,20,0.5)';
+    for (let y = 6; y < H; y += 16) ctx.fillRect(cx - 2, y, 4, 9);
+  } else {
+    // 两侧深色镶边
+    ctx.fillStyle = 'rgba(150,96,82,0.55)';
+    ctx.fillRect(0, 0, 0.14 * pxPerM, H);
+    ctx.fillRect(W - 0.14 * pxPerM, 0, 0.14 * pxPerM, H);
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    map: toTexture(canvas),
+    bumpMap: toTexture(bump, { color: false }),
+    bumpScale: 0.04,
+    roughness: 0.84,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: kind === 'footway' ? -LAYER.footway : -LAYER.sidewalk,
+  });
+  return registerWettable(mat, 0.84);
+}
+
+/** 广场 / 散水 / 湖滨步道：世界坐标 UV（米） */
+export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'apron' | 'walkway'): THREE.MeshStandardMaterial {
+  const tile = kind === 'brick-paver' ? 1.6 : 2.4;
+  const size = 512;
+  const pxPerM = size / tile;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const [bump, bctx] = makeCanvas(size, size);
+  const rand = seededRandom(kind.length * 31 + 7);
+  if (kind === 'brick-paver') {
+    ctx.fillStyle = '#9c5a4b';
+    ctx.fillRect(0, 0, size, size);
+    const bw = 0.4 * pxPerM;
+    const bh = 0.2 * pxPerM;
+    for (let y = 0, row = 0; y < size; y += bh, row++) {
+      for (let x = -bw / 2 + (row % 2) * (bw / 2); x < size; x += bw) {
+        const s = (rand() - 0.5) * 30;
+        ctx.fillStyle = `rgb(${clamp255(172 + s)},${clamp255(98 + s * 0.6)},${clamp255(82 + s * 0.5)})`;
+        ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
+      }
+    }
+  } else {
+    const base = kind === 'walkway' ? [206, 200, 188] : kind === 'apron' ? [199, 195, 186] : [204, 201, 194];
+    ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+    ctx.fillRect(0, 0, size, size);
+    const n = 4;
+    const cell = size / n;
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const s = (rand() - 0.5) * 18;
+        ctx.fillStyle = `rgb(${clamp255(base[0] + s)},${clamp255(base[1] + s)},${clamp255(base[2] + s)})`;
+        ctx.fillRect(c * cell + 1.5, r * cell + 1.5, cell - 3, cell - 3);
+        bctx.fillStyle = `rgb(${170 + s},170,170)`;
+        bctx.fillRect(c * cell + 1.5, r * cell + 1.5, cell - 3, cell - 3);
+      }
+    }
+    for (let i = 0; i < 2600; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(60,58,54,0.08)';
+      ctx.fillRect(rand() * size, rand() * size, 1.5, 1.5);
+    }
+  }
+  const mat = new THREE.MeshStandardMaterial({
+    map: toTexture(canvas, { repeat: [1 / tile, 1 / tile] }),
+    bumpMap: toTexture(bump, { color: false, repeat: [1 / tile, 1 / tile] }),
+    bumpScale: 0.04,
+    roughness: 0.84,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.paving,
+  });
+  return registerWettable(mat, 0.84);
+}
+
+/** 路面标线漆（斑马线、停止线等） */
+export function createPaintMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: 0xf1f1ec,
+    roughness: 0.62,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.marking,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 水岸与围护
+// ---------------------------------------------------------------------------
+
+/** 河道 / 湖岸的石砌驳岸墙 */
+export function createQuayStoneMaterial(): THREE.MeshStandardMaterial {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const rand = seededRandom(61);
+  ctx.fillStyle = '#8f8a80';
+  ctx.fillRect(0, 0, size, size);
+  // 块石砌筑：错缝
+  const bh = 42;
+  const bw = 86;
+  for (let y = 0, row = 0; y < size; y += bh, row++) {
+    for (let x = -bw / 2 + (row % 2) * (bw / 2); x < size; x += bw) {
+      const s = (rand() - 0.5) * 26;
+      ctx.fillStyle = `rgb(${clamp255(150 + s)},${clamp255(145 + s)},${clamp255(134 + s)})`;
+      ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+    }
+  }
+  // 水线附近的暗色水渍
+  const g = ctx.createLinearGradient(0, 0, 0, size);
+  g.addColorStop(0, 'rgba(40,52,46,0)');
+  g.addColorStop(1, 'rgba(40,52,46,0.45)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return registerWettable(
+    new THREE.MeshStandardMaterial({ map: toTexture(canvas, { repeat: [1 / 4, 1 / 2] }), roughness: 0.9, side: THREE.DoubleSide }),
+    0.9
+  );
+}
+
+/** 花岗岩压顶石 */
+export function createCopingMaterial(): THREE.MeshStandardMaterial {
+  const [canvas, ctx] = makeCanvas(128, 128);
+  ctx.fillStyle = '#c9c5bb';
+  ctx.fillRect(0, 0, 128, 128);
+  const rand = seededRandom(71);
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.16)' : 'rgba(70,66,60,0.12)';
+    ctx.fillRect(rand() * 128, rand() * 128, 1.4, 1.4);
+  }
+  return registerWettable(new THREE.MeshStandardMaterial({ map: toTexture(canvas, { repeat: [1 / 2, 1 / 2] }), roughness: 0.7 }), 0.7);
+}
+
+/** 围墙矮墙：红色清水砖 */
+export function createBoundaryBrickMaterial(): THREE.MeshStandardMaterial {
+  const size = 256;
+  const pxPerM = 64;
+  const [canvas, ctx] = makeCanvas(size, size);
+  ctx.fillStyle = '#8c4638';
+  ctx.fillRect(0, 0, size, size);
+  const rand = seededRandom(83);
+  const bw = 0.24 * pxPerM;
+  const bh = 0.0625 * pxPerM;
+  for (let y = 0, row = 0; y < size; y += bh, row++) {
+    for (let x = -bw / 2 + (row % 2) * (bw / 2); x < size; x += bw) {
+      const s = (rand() - 0.5) * 26;
+      ctx.fillStyle = `rgb(${clamp255(166 + s)},${clamp255(78 + s * 0.5)},${clamp255(62 + s * 0.4)})`;
+      ctx.fillRect(x + 0.8, y + 0.8, bw - 1.6, bh - 1.6);
+    }
+  }
+  return new THREE.MeshStandardMaterial({ map: toTexture(canvas, { repeat: [1 / 4, 1 / 4] }), roughness: 0.88 });
+}
+
+export function createMetalMaterial(color = 0x2c3034, roughness = 0.42, metalness = 0.7): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+
+/** GLSL 写实动态水面：多层波纹法线 + 菲涅尔天空反射 + 太阳高光 + 雾 */
+export function createWaterMaterial(): THREE.ShaderMaterial {
+  // 两级可平铺噪声给出局部水面坡度。mipmap 会在远处滤去密集的细波。
+  const [tile,ctx] = makeCanvas(256,256);
+  const pixels = ctx.createImageData(256,256);
+  const broad = makeTileableNoise(256, 12, 231);
+  const fine = makeTileableNoise(256, 61, 457);
+  const height = (x:number,z:number) => {
+    const i=(x&255)+((z&255)<<8);
+    return broad[i]*.76+fine[i]*.24;
+  };
+  for(let z=0;z<256;z++) for(let x=0;x<256;x++) {
+    const i=z*256+x;
+    pixels.data[4*i] = 128+540*(height(x+1,z)-height(x-1,z));
+    pixels.data[4*i+1] = 128+540*(height(x,z+1)-height(x,z-1));
+    pixels.data[4*i+2] = broad[i]*255;
+    pixels.data[4*i+3] = 255;
+  }
+  ctx.putImageData(pixels,0,0);
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    fog: true,
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uTime: { value: 0 },
+        uMirror: { value: null },
+        uMirrorMix: { value: 0 },
+        uMirrorMatrix: { value: new THREE.Matrix4() },
+        uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.42).normalize() },
+        uDeepColor: { value: new THREE.Color(0x1d5560) },
+        uShallowColor: { value: new THREE.Color(0x3f8f8c) },
+        uSkyLow: { value: new THREE.Color(0xcfe6f2) },
+        uSkyHigh: { value: new THREE.Color(0x5a9bd6) },
+        uSunColor: { value: new THREE.Color(0xfff1c9) },
+        uWaveStrength: { value: 0.22 },
+        uSpecStrength: { value: 1.0 },
+        uOpacity: { value: 0.92 },
+      },
+    ]),
+    vertexShader: /* glsl */ `
+      varying vec3 vWorldPos;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vec4 mvPosition = viewMatrix * wp;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform sampler2D uWaves;
+      uniform sampler2D uMirror;
+      uniform float uMirrorMix;
+      uniform mat4 uMirrorMatrix;
+      uniform vec3 uSunDir;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSkyLow;
+      uniform vec3 uSkyHigh;
+      uniform vec3 uSunColor;
+      uniform float uWaveStrength;
+      uniform float uSpecStrength;
+      uniform float uOpacity;
+      varying vec3 vWorldPos;
+      #include <fog_pars_fragment>
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        vec3 a = texture2D(uWaves, p*vec2(.049,.082) + uTime*vec2(.014,.006)).rgb;
+        vec3 b = texture2D(uWaves, mat2(.79,-.61,.61,.79)*p*.137 - uTime*vec2(.012,.023)).rgb;
+        vec2 grad = (a.xy - .5) + .68 * (b.yx - .5);
+        vec3 n = normalize(vec3(-grad.x * uWaveStrength, 1.0, -grad.y * uWaveStrength));
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float cosTheta = clamp(dot(n,viewDir),0.,1.);
+        float fresnel = .02+.98*pow(1.-cosTheta,5.);
+        vec3 base = mix(uDeepColor, uShallowColor, .23+.27*a.b+.1*b.b);
+        vec3 reflected = reflect(-viewDir, n);
+        vec3 sky = mix(uSkyLow, uSkyHigh, pow(clamp(reflected.y, 0.0, 1.0), 0.6));
+        vec3 col = mix(base, sky, .09+.83*fresnel);
+        if (uMirrorMix > .0) {
+          vec4 clip = uMirrorMatrix*vec4(vWorldPos,1.);
+          vec2 uv = .5 + .5*clip.xy/max(.001,clip.w);
+          uv += n.xz*vec2(.075,.19);
+          vec2 edge = min(uv,1.-uv);
+          float mask = uMirrorMix*smoothstep(.0,.048,min(edge.x,edge.y));
+          vec3 reflection = texture2D(uMirror, clamp(uv,0.,1.)).rgb;
+          float visibility = .14 + .35*(1.-cosTheta) + .46*fresnel;
+          col = mix(col, mix(base,reflection,visibility), mask);
+        }
+
+        float spec = pow(max(dot(reflected, uSunDir), 0.0), 260.0);
+        float glitter = pow(max(dot(reflected, uSunDir), 0.0), 40.0) * 0.08;
+        col += uSunColor * (spec * 2.2 + glitter) * uSpecStrength;
+
+        gl_FragColor = vec4(col, uOpacity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }
+    `,
+  });
+  material.uniforms.uWaves = {value:toTexture(tile,{color:false})};
+  return material;
+}
+
+/** 大气渐变天空球：随相机移动，地平线以下渐变为地面雾色 */
+export function createSkyMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color(0x3f86d4) },
+      uHorizon: { value: new THREE.Color(0xd6e6f2) },
+      uGround: { value: new THREE.Color(0xb4b1a9) },
+      uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.42).normalize() },
+      uSunColor: { value: new THREE.Color(0xfff3d6) },
+      uSunGlow: { value: 1.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() {
+        vDir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uZenith;
+      uniform vec3 uHorizon;
+      uniform vec3 uGround;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform float uSunGlow;
+      varying vec3 vDir;
+      void main() {
+        vec3 dir = normalize(vDir);
+        float h = dir.y;
+        vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
+        if (h < 0.0) {
+          col = mix(uHorizon, uGround, clamp(-h * 5.0, 0.0, 1.0));
+        }
+        float sd = max(dot(dir, uSunDir), 0.0);
+        col += uSunColor * (pow(sd, 420.0) * 1.4 + pow(sd, 10.0) * 0.16 * uSunGlow);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+/** 建筑底脚的环境光遮蔽渐变环（aT: 0 贴墙 → 1 外缘） */
+export function createAoRingMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.aoRing,
+    uniforms: {
+      uColor: { value: new THREE.Color(0.09, 0.1, 0.11) },
+      uStrength: { value: 0.5 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aT;
+      varying float vT;
+      void main() {
+        vT = aT;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uStrength;
+      varying float vT;
+      void main() {
+        float a = pow(1.0 - clamp(vT, 0.0, 1.0), 1.8) * uStrength;
+        gl_FragColor = vec4(uColor, a);
+      }
+    `,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 建筑立面
+// ---------------------------------------------------------------------------
+
+export interface FacadeSpec {
+  id: string;
+  wall: string;
+  trim: string;
+  glass: [string, string, string];
+  /** 开间（相邻窗列间距）与层高，米 */
+  bay: number;
+  floor: number;
+  cols: number;
+  rows: number;
+  /** 窗占开间 / 层高的比例 */
+  windowWidth: number;
+  windowHeight: number;
+  brick?: boolean;
+  bands?: boolean;
+  balconies?: boolean;
+  sills?: boolean;
+  /** 夜间亮灯比例 0..1 */
+  lit: number;
+  litWarmth?: string;
+  roughness?: number;
+}
+
+export interface PbrFacadeBundle {
+  material: THREE.MeshStandardMaterial;
+  nightEmissiveIntensity: number;
+  /** 贴图一个周期对应的真实尺寸（宽, 高），单位米 */
+  tileW: number;
+  tileH: number;
+}
+
+const PX_PER_M = 26;
+
+function drawBrick(ctx: Ctx, W: number, H: number, base: string, rand: () => number) {
+  const [r, g, b] = hexToRgb(base);
+  const bw = 0.225 * PX_PER_M;
+  const bh = 0.075 * PX_PER_M;
+  for (let y = 0, row = 0; y < H + bh; y += bh, row++) {
+    for (let x = -bw + (row % 2) * (bw / 2); x < W + bw; x += bw) {
+      const s = (rand() - 0.5) * 34;
+      ctx.fillStyle = `rgb(${clamp255(r + s)},${clamp255(g + s * 0.55)},${clamp255(b + s * 0.45)})`;
+      ctx.fillRect(x + 0.7, y + 0.7, bw - 1.2, bh - 1.2);
+    }
+  }
+}
+
+function drawWindow(
+  ctx: Ctx,
+  bctx: Ctx,
+  ectx: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  spec: FacadeSpec,
+  lit: boolean
+) {
+  const [c0, c1, c2] = spec.glass.map(hexToRgb);
+  // 窗框
+  const frame = Math.max(2, 0.09 * PX_PER_M);
+  ctx.fillStyle = spec.trim;
+  ctx.fillRect(x - frame, y - frame, w + frame * 2, h + frame * 2 + (spec.sills ? 2 : 0));
+  // 玻璃：上浅下深的渐变 + 中间一道反光
+  const g = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
+  g.addColorStop(0, `rgb(${c0[0]},${c0[1]},${c0[2]})`);
+  g.addColorStop(0.5, `rgb(${c1[0]},${c1[1]},${c1[2]})`);
+  g.addColorStop(1, `rgb(${c2[0]},${c2[1]},${c2[2]})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.13)';
+  ctx.beginPath();
+  ctx.moveTo(x, y + h * 0.15);
+  ctx.lineTo(x + w * 0.55, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x, y + h * 0.6);
+  ctx.closePath();
+  ctx.fill();
+  // 中挺
+  ctx.fillStyle = spec.trim;
+  ctx.fillRect(x + w * 0.5 - 1, y, 2, h);
+  ctx.fillRect(x, y + h * 0.38, w, 1.6);
+  bctx.fillStyle = '#3a3a3a';
+  bctx.fillRect(x, y, w, h);
+  if (lit) {
+    const warm = hexToRgb(spec.litWarmth ?? '#ffd98a');
+    ectx.fillStyle = `rgb(${warm[0]},${warm[1]},${warm[2]})`;
+    const inset = Math.max(1, w * 0.06);
+    ectx.fillRect(x + inset, y + inset, w - inset * 2, h - inset * 2);
+  }
+}
+
+/** 按“一个贴图周期 = cols 个开间 × rows 层”的真实尺寸绘制立面 */
+export function createFacadeMaterial(spec: FacadeSpec): PbrFacadeBundle {
+  const W = Math.round(spec.cols * spec.bay * PX_PER_M);
+  const H = Math.round(spec.rows * spec.floor * PX_PER_M);
+  const [canvas, ctx] = makeCanvas(W, H);
+  const [bump, bctx] = makeCanvas(W, H);
+  const [emis, ectx] = makeCanvas(W, H);
+  const rand = seededRandom(spec.id.length * 97 + spec.id.charCodeAt(0) * 13 + spec.cols * 7 + spec.rows);
+
+  ctx.fillStyle = spec.wall;
+  ctx.fillRect(0, 0, W, H);
+  bctx.fillStyle = '#b0b0b0';
+  bctx.fillRect(0, 0, W, H);
+  ectx.fillStyle = '#000';
+  ectx.fillRect(0, 0, W, H);
+  if (spec.brick) drawBrick(ctx, W, H, spec.wall, rand);
+  else {
+    // 涂料墙面的细微斑驳
+    for (let i = 0; i < W * H * 0.03; i++) {
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.035)';
+      ctx.fillRect(rand() * W, rand() * H, 2, 2);
+    }
+  }
+  const bayPx = W / spec.cols;
+  const floorPx = H / spec.rows;
+  for (let r = 0; r < spec.rows; r++) {
+    const top = r * floorPx;
+    if (spec.bands) {
+      ctx.fillStyle = spec.trim;
+      ctx.fillRect(0, top, W, Math.max(3, 0.28 * PX_PER_M));
+      bctx.fillStyle = '#ffffff';
+      bctx.fillRect(0, top, W, Math.max(3, 0.28 * PX_PER_M));
+    }
+    for (let c = 0; c < spec.cols; c++) {
+      const left = c * bayPx;
+      const w = bayPx * spec.windowWidth;
+      const h = floorPx * spec.windowHeight;
+      const x = left + (bayPx - w) * 0.5;
+      const y = top + (floorPx - h) * (spec.balconies ? 0.22 : 0.3);
+      if (spec.id==='yijiao') {
+        // 一教两翼的窗间墙为赭黄色，砖壁柱由同一开间决定，避免错层。
+        ctx.fillStyle='#c39b56';
+        ctx.fillRect(x,top,w,floorPx);
+        ctx.fillStyle='rgba(70,44,28,.28)';
+        ctx.fillRect(x,top,w,3);
+      }
+      if (spec.balconies) {
+        // 阳台栏板
+        const railTop = top + floorPx * 0.58;
+        ctx.fillStyle = spec.trim;
+        ctx.fillRect(left + bayPx * 0.08, railTop, bayPx * 0.84, floorPx * 0.3);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(left + bayPx * 0.08, railTop + floorPx * 0.3 - 3, bayPx * 0.84, 3);
+        bctx.fillStyle = '#e0e0e0';
+        bctx.fillRect(left + bayPx * 0.08, railTop, bayPx * 0.84, floorPx * 0.3);
+      }
+      drawWindow(ctx, bctx, ectx, x, y, w, h, spec, rand() < spec.lit);
+    }
+  }
+
+  const material = new THREE.MeshStandardMaterial({
+    map: toTexture(canvas),
+    bumpMap: toTexture(bump, { color: false }),
+    bumpScale: 0.18,
+    roughness: spec.roughness ?? 0.72,
+    metalness: 0.06,
+    emissive: new THREE.Color(0xffd08a),
+    emissiveMap: toTexture(emis),
+    emissiveIntensity: 0,
+  });
+  return { material, nightEmissiveIntensity: 0.9, tileW: spec.cols * spec.bay, tileH: spec.rows * spec.floor };
+}
+
+/** 平屋顶：灰色防水卷材带拼缝（世界坐标 UV，米） */
+export function createFlatRoofMaterial(): THREE.MeshStandardMaterial {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const rand = seededRandom(131);
+  ctx.fillStyle = '#9d9c97';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 5200; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+    ctx.fillRect(rand() * size, rand() * size, 1.6, 1.6);
+  }
+  ctx.strokeStyle = 'rgba(60,60,58,0.35)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k <= size; k += size / 4) {
+    ctx.beginPath();
+    ctx.moveTo(k, 0);
+    ctx.lineTo(k, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, k);
+    ctx.lineTo(size, k);
+    ctx.stroke();
+  }
+  return new THREE.MeshStandardMaterial({ map: toTexture(canvas, { repeat: [1 / 12, 1 / 12] }), roughness: 0.92 });
+}
+
+/** 坡屋顶陶土瓦 / 青灰瓦 */
+export function createTileRoofMaterial(colorHex = '#7c342b', repeatX = 4, repeatY = 2): THREE.MeshStandardMaterial {
+  const [cCol, ctxCol] = makeCanvas(256, 256);
+  const [cBump, ctxBump] = makeCanvas(256, 256);
+  ctxCol.fillStyle = colorHex;
+  ctxCol.fillRect(0, 0, 256, 256);
+  ctxBump.fillStyle = '#808080';
+  ctxBump.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 16) {
+    ctxCol.fillStyle = 'rgba(0,0,0,0.18)';
+    ctxCol.fillRect(x, 0, 4, 256);
+    ctxBump.fillStyle = '#ffffff';
+    ctxBump.fillRect(x + 4, 0, 8, 256);
+    ctxBump.fillStyle = '#303030';
+    ctxBump.fillRect(x, 0, 4, 256);
+  }
+  for (let y = 0; y < 256; y += 24) {
+    ctxCol.fillStyle = 'rgba(0,0,0,0.13)';
+    ctxCol.fillRect(0, y, 256, 3);
+    ctxBump.fillStyle = '#404040';
+    ctxBump.fillRect(0, y, 256, 3);
+  }
+  return new THREE.MeshStandardMaterial({
+    map: toTexture(cCol, { repeat: [repeatX, repeatY] }),
+    bumpMap: toTexture(cBump, { color: false, repeat: [repeatX, repeatY] }),
+    bumpScale: 0.25,
+    roughness: 0.72,
+    metalness: 0.04,
+  });
+}
+
+/** 教苑楼三层镂空白色方形混凝土花格装饰板 */
+export function createHollowLatticeMaterial(): THREE.MeshStandardMaterial {
+  const [cCol, ctx] = makeCanvas(256, 256);
+  ctx.fillStyle = '#f2efe9';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      ctx.fillStyle = '#3a4654';
+      ctx.fillRect(c * 42 + 8, r * 42 + 8, 26, 26);
+    }
+  }
+  return new THREE.MeshStandardMaterial({ map: toTexture(cCol), roughness: 0.72 });
+}
+
+/** 直接贴在石材、砖墙上的字，不附加牌框。 */
+export function inscription(text:string, color:string): THREE.MeshStandardMaterial {
+  const [canvas,ctx] = makeCanvas(1024,192);
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.font='bold 148px "STKaiti", "KaiTi", "Microsoft YaHei", serif';
+  ctx.fillStyle=color;
+  ctx.fillText(text,512,100,982);
+  return new THREE.MeshStandardMaterial({map:toTexture(canvas,{clamp:true}),alphaTest:.4,roughness:.56,metalness:.12});
+}
+
+/** 清晰汉字铭牌 */
+export function createSignboardMaterial(
+  text: string,
+  bgColor = '#1c1d21',
+  textColor = '#f4cb66',
+  widthPx = 512,
+  heightPx = 128
+): THREE.MeshStandardMaterial {
+  const [canvas, ctx] = makeCanvas(widthPx, heightPx);
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, widthPx, heightPx);
+  ctx.strokeStyle = textColor;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, widthPx - 12, heightPx - 12);
+  ctx.fillStyle = textColor;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const fontSize = Math.min(heightPx * 0.56, (widthPx * 0.86) / Math.max(1, text.length));
+  ctx.font = `bold ${Math.round(fontSize)}px "STKaiti", "KaiTi", "PingFang SC", "Microsoft YaHei", serif`;
+  ctx.fillText(text, widthPx / 2, heightPx / 2 + 2);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  managedTextures.push(tex);
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.4 });
+}
+
+/** 400 米标准塑胶跑道与足球场（贴到真实操场多边形上，UV 按包围盒展开） */
+export function createStadiumMaterial(): THREE.MeshStandardMaterial {
+  const [canvas, ctx] = makeCanvas(512, 768);
+  ctx.fillStyle = '#569047';
+  ctx.fillRect(0, 0, 512, 768);
+  const cx = 256;
+  const topY = 192;
+  const botY = 576;
+  const outerR = 212;
+  const innerR = 132;
+  ctx.fillStyle = '#b94a3c';
+  ctx.beginPath();
+  ctx.arc(cx, topY, outerR, Math.PI, 0);
+  ctx.arc(cx, botY, outerR, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+  ctx.lineWidth = 2.5;
+  for (let r = innerR + 10; r < outerR - 4; r += 13) {
+    ctx.beginPath();
+    ctx.arc(cx, topY, r, Math.PI, 0);
+    ctx.arc(cx, botY, r, 0, Math.PI);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#4c8e43';
+  ctx.beginPath();
+  ctx.arc(cx, topY, innerR, Math.PI, 0);
+  ctx.arc(cx, botY, innerR, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let y = 130; y < 640; y += 36) ctx.fillRect(cx - innerR + 8, y, (innerR - 8) * 2, 18);
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(cx - 98, 175, 196, 418);
+  ctx.beginPath();
+  ctx.moveTo(cx - 98, 384);
+  ctx.lineTo(cx + 98, 384);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, 384, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeRect(cx - 52, 175, 104, 56);
+  ctx.strokeRect(cx - 52, 537, 104, 56);
+  const tex = toTexture(canvas, { clamp: true });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.02 });
+}
+
+/** 篮球场：蓝底红线，按真实多边形包围盒展开 */
+export function createBasketballCourtMaterial(): THREE.MeshStandardMaterial {
+  const [canvas, ctx] = makeCanvas(256, 384);
+  ctx.fillStyle = '#2f6a93';
+  ctx.fillRect(0, 0, 256, 384);
+  ctx.fillStyle = '#c45b42';
+  ctx.fillRect(14, 14, 228, 356);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(14, 14, 228, 356);
+  ctx.beginPath();
+  ctx.moveTo(14, 192);
+  ctx.lineTo(242, 192);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(128, 192, 28, 0, Math.PI * 2);
+  ctx.stroke();
+  // 两端三分线与罚球圈
+  for (const y0 of [14, 370]) {
+    const dir = y0 === 14 ? 1 : -1;
+    ctx.beginPath();
+    ctx.arc(128, y0, 62, dir > 0 ? 0 : Math.PI, dir > 0 ? Math.PI : 0);
+    ctx.stroke();
+    ctx.strokeRect(88, y0, 80, dir * 58);
+  }
+  const tex = toTexture(canvas, { clamp: true });
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82 });
+}
+
+/** 城市周边建筑立面：灰度窗格，与顶点色相乘得到不同色调 */
+export function createCityFacadeMaterial(): THREE.MeshStandardMaterial {
+  const W = 256;
+  const H = 256;
+  const [canvas, ctx] = makeCanvas(W, H);
+  const [emis, ectx] = makeCanvas(W, H);
+  const rand = seededRandom(211);
+  ctx.fillStyle = '#e9e6e0';
+  ctx.fillRect(0, 0, W, H);
+  ectx.fillStyle = '#000';
+  ectx.fillRect(0, 0, W, H);
+  const n = 4;
+  const cell = W / n;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const x = c * cell + cell * 0.2;
+      const y = r * cell + cell * 0.24;
+      const w = cell * 0.6;
+      const h = cell * 0.46;
+      const g = ctx.createLinearGradient(x, y, x, y + h);
+      g.addColorStop(0, '#5b6f80');
+      g.addColorStop(1, '#2c3844');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#c9c5bd';
+      ctx.fillRect(x, y + h + 2, w, 3);
+      if (rand() < 0.38) {
+        ectx.fillStyle = '#ffd98a';
+        ectx.fillRect(x + 2, y + 2, w - 4, h - 4);
+      }
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
+    ctx.fillRect(0, r * cell, W, 2);
+  }
+  return new THREE.MeshStandardMaterial({
+    map: toTexture(canvas),
+    emissive: new THREE.Color(0xffd08a),
+    emissiveMap: toTexture(emis),
+    emissiveIntensity: 0,
+    roughness: 0.6,
+    metalness: 0.12,
+    vertexColors: true,
+  });
+}
+
+/** 夜晚需要点亮的自发光材质：白天 emissiveIntensity 保持原值，夜晚过渡到 nightIntensity */
+export interface NightEmissive {
+  mat: THREE.MeshStandardMaterial;
+  nightIntensity: number;
+}
+
+/** 灯具发光面与地面光斑 */
+export function createLampHeadMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: 0xfff6d8,
+    emissive: new THREE.Color(0xffe2a0),
+    emissiveIntensity: 0.05,
+    roughness: 0.3,
+  });
+}
+
+export function createLightPoolTexture(): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(128, 128);
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0, 'rgba(255,226,160,0.55)');
+  g.addColorStop(0.45, 'rgba(255,210,130,0.22)');
+  g.addColorStop(1, 'rgba(255,200,110,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

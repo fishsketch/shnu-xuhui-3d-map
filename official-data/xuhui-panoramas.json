@@ -1,0 +1,186 @@
+{
+ "count": 20,
+ "items": [
+  {
+   "id": 64284,
+   "name": "桂林路正大门",
+   "viewerUrl": "/images/360//STREETVIEW_360/64284_20131012170620511.html",
+   "local": [
+    68.4,
+    -31.84
+   ]
+  },
+  {
+   "id": 64282,
+   "name": "综合办公楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64282_20131012170830760.html",
+   "local": [
+    -3.59,
+    110.47
+   ]
+  },
+  {
+   "id": 64276,
+   "name": "校史馆",
+   "viewerUrl": "/images/360/STREETVIEW_360/64276_20130823080943653.html",
+   "local": [
+    72.1,
+    104.72
+   ]
+  },
+  {
+   "id": 64259,
+   "name": "球类馆",
+   "viewerUrl": "/images/360//STREETVIEW_360/64259_20131012170050653.html",
+   "local": [
+    11.53,
+    45.55
+   ]
+  },
+  {
+   "id": 64283,
+   "name": "第六教学大楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64283_2013101217101886.html",
+   "local": [
+    36.44,
+    -42.86
+   ]
+  },
+  {
+   "id": 64281,
+   "name": "校训、教师塑像",
+   "viewerUrl": "/images/360//STREETVIEW_360/64281_20131012171315382.html",
+   "local": [
+    -53.99,
+    4.3
+   ]
+  },
+  {
+   "id": 64280,
+   "name": "第一教学大楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64280_20131012171211896.html",
+   "local": [
+    -156.81,
+    5.88
+   ]
+  },
+  {
+   "id": 64278,
+   "name": "第二教学大学",
+   "viewerUrl": "/images/360//STREETVIEW_360/64278_2013101217134195.html",
+   "local": [
+    -163.29,
+    -146.86
+   ]
+  },
+  {
+   "id": 64279,
+   "name": "第五教学大楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64279_20131012171448521.html",
+   "local": [
+    -177.94,
+    -233.41
+   ]
+  },
+  {
+   "id": 64277,
+   "name": "新图书馆",
+   "viewerUrl": "/images/360//STREETVIEW_360/64277_20131012171614428.html",
+   "local": [
+    -280.17,
+    -123.39
+   ]
+  },
+  {
+   "id": 64289,
+   "name": "博文楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64289_20131012171655688.html",
+   "local": [
+    -317.64,
+    -0.97
+   ]
+  },
+  {
+   "id": 64288,
+   "name": "为人师表",
+   "viewerUrl": "/images/360//STREETVIEW_360/64288_2013101217172888.html",
+   "local": [
+    -248.42,
+    22.24
+   ]
+  },
+  {
+   "id": 64290,
+   "name": "香樟苑",
+   "viewerUrl": "/images/360//STREETVIEW_360/64290_20131012171802646.html",
+   "local": [
+    -261,
+    109.86
+   ]
+  },
+  {
+   "id": 64291,
+   "name": "丹桂苑南面篮球场",
+   "viewerUrl": "/images/360//STREETVIEW_360/64291_20131012172006276.html",
+   "local": [
+    -398.5,
+    231.96
+   ]
+  },
+  {
+   "id": 64273,
+   "name": "博物馆",
+   "viewerUrl": "/images/360//STREETVIEW_360/64273_20131012172046420.html",
+   "local": [
+    237.77,
+    -156.35
+   ]
+  },
+  {
+   "id": 64285,
+   "name": "文苑楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64285_20131012172121970.html",
+   "local": [
+    266.39,
+    -83.47
+   ]
+  },
+  {
+   "id": 64274,
+   "name": "音乐学院小音乐厅",
+   "viewerUrl": "/images/360//STREETVIEW_360/64274_20131012172231493.html",
+   "local": [
+    249.43,
+    -32.88
+   ]
+  },
+  {
+   "id": 64287,
+   "name": "教苑楼",
+   "viewerUrl": "/images/360//STREETVIEW_360/64287_20131012172258780.html",
+   "local": [
+    211.54,
+    46.81
+   ]
+  },
+  {
+   "id": 64286,
+   "name": "陶行知雕像",
+   "viewerUrl": "/images/360//STREETVIEW_360/64286_2013101217232755.html",
+   "local": [
+    299.97,
+    -14.56
+   ]
+  },
+  {
+   "id": 64275,
+   "name": "第四教学大楼微格教室",
+   "viewerUrl": "/images/360//STREETVIEW_360/64275_20131012172427832.html",
+   "local": [
+    209.24,
+    138.09
+   ]
+  }
+ ],
+ "note": "krpano 1.0.8 页面；tiles/xml 已 404（2026-12 实测），viewerHtml 保存在 panoramas/ 供参考"
+}

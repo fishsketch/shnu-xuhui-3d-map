@@ -1,0 +1,35 @@
+{
+  "name": "shnu-xuhui-3d-map",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "上海师范大学徐汇校区 3D 交互校园地图",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "assets": "python -X utf8 tools/blender/build_all.py && node tools/compress-glb.mjs",
+    "assets:pilot": "python -X utf8 tools/blender/build_all.py --pilot && node tools/compress-glb.mjs --pilot",
+    "data:city": "node scripts/context-data.mjs && node scripts/city-footprints.mjs",
+    "data:master": "python -X utf8 scripts/build_master_geojson.py",
+    "check:scene": "python -X utf8 scripts/scene-check.py",
+    "report": "node scripts/compare-scene.mjs",
+    "data:offline": "node scripts/fetch-official-map.mjs --offline && npm run report",
+    "build:offline": "tsc --noEmit && node scripts/make-standalone.mjs --single",
+    "validate": "node scripts/validate-layout.mjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "@types/three": "^0.170.0",
+    "draco3dgltf": "^1.5.9",
+    "esbuild": "^0.25.12",
+    "meshoptimizer": "^1.3.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,137 @@
+{
+ "count": 12,
+ "items": [
+  {
+   "id": 63598,
+   "name": "奉贤东校门",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63598_20130428115309760.gif",
+   "localPhoto": "images/scenery/63598_20130428115309760.gif",
+   "local": [
+    9847.3,
+    35840.05
+   ]
+  },
+  {
+   "id": 63599,
+   "name": "行政楼",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63599_20130428115330839.jpg",
+   "localPhoto": "images/scenery/63599_20130428115330839.jpg",
+   "local": [
+    9625.97,
+    36229.73
+   ]
+  },
+  {
+   "id": 63600,
+   "name": "图文信息中心",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63600_2013042811542844.jpg",
+   "localPhoto": "images/scenery/63600_2013042811542844.jpg",
+   "local": [
+    9624.08,
+    35961.3
+   ]
+  },
+  {
+   "id": 63601,
+   "name": "第四教学楼",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63601_20130428115500227.jpg",
+   "localPhoto": "images/scenery/63601_20130428115500227.jpg",
+   "local": [
+    9472.84,
+    36032.4
+   ]
+  },
+  {
+   "id": 63602,
+   "name": "体育馆",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63602_20130428115526372.jpg",
+   "localPhoto": "images/scenery/63602_20130428115526372.jpg",
+   "local": [
+    9375.03,
+    36411.85
+   ]
+  },
+  {
+   "id": 63603,
+   "name": "金桂苑",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63603_20130428115547287.jpg",
+   "localPhoto": "images/scenery/63603_20130428115547287.jpg",
+   "local": [
+    9164.86,
+    35746.37
+   ]
+  },
+  {
+   "id": 63604,
+   "name": "月亮湖",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63604_20130428115602746.jpg",
+   "localPhoto": "images/scenery/63604_20130428115602746.jpg",
+   "local": [
+    9223.74,
+    35914.81
+   ]
+  },
+  {
+   "id": 63605,
+   "name": "樱花园",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63605_2013042811561997.jpg",
+   "localPhoto": "images/scenery/63605_2013042811561997.jpg",
+   "local": [
+    9565.42,
+    36072.25
+   ]
+  },
+  {
+   "id": 63606,
+   "name": "迎宾楼",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63606_20130428115630170.jpg",
+   "localPhoto": "images/scenery/63606_20130428115630170.jpg",
+   "local": [
+    9948.93,
+    36140.84
+   ]
+  },
+  {
+   "id": 64095,
+   "name": "桥",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/64095_20130509161541638.jpg",
+   "localPhoto": "images/scenery/64095_20130509161541638.jpg",
+   "local": [
+    9680.53,
+    35755.37
+   ]
+  },
+  {
+   "id": 64167,
+   "name": "孔子像",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/64167_20130509173231803.jpg",
+   "localPhoto": "images/scenery/64167_20130509173231803.jpg",
+   "local": [
+    9178.5,
+    36542.63
+   ]
+  },
+  {
+   "id": 64177,
+   "name": "凤羽广场",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/64177_20130509174012166.jpg",
+   "localPhoto": "images/scenery/64177_20130509174012166.jpg",
+   "local": [
+    9044.35,
+    36560.75
+   ]
+  }
+ ]
+}

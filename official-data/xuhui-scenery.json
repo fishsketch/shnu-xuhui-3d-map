@@ -1,0 +1,38 @@
+{
+ "count": 3,
+ "items": [
+  {
+   "id": 63607,
+   "name": "校训",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63607_20130428115641871.jpg",
+   "localPhoto": "images/scenery/63607_20130428115641871.jpg",
+   "local": [
+    -46.94,
+    12.53
+   ]
+  },
+  {
+   "id": 63608,
+   "name": "教苑楼",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63608_20130428115653565.jpg",
+   "localPhoto": "images/scenery/63608_20130428115653565.jpg",
+   "local": [
+    195.87,
+    16.22
+   ]
+  },
+  {
+   "id": 63611,
+   "name": "学思湖",
+   "description": null,
+   "officialPhoto": "/images/resize_1280x1024//SCENERY/63611_20130428115711171.jpg",
+   "localPhoto": "images/scenery/63611_20130428115711171.jpg",
+   "local": [
+    331.89,
+    33.06
+   ]
+  }
+ ]
+}

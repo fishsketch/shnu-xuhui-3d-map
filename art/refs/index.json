@@ -1,0 +1,21 @@
+{
+  "l1Landmarks": [
+    { "id": "yijiao", "name": "第一教学大楼", "officialId": 63541, "panoId": 64280, "zone": "west", "pilot": true },
+    { "id": "wenyuan", "name": "文苑楼（博物馆）", "officialId": 61733, "panoId": 64285, "zone": "east" },
+    { "id": "west-lib-main", "name": "徐汇图书馆主馆", "officialId": 62103, "panoId": 64277, "zone": "west" },
+    { "id": "west-lib-old", "name": "西部老图书馆（零点书房）", "officialId": 62094, "panoId": null, "zone": "west" },
+    { "id": "xiafei-theater", "name": "霞棐剧院（艺苑楼）", "officialId": 73946, "panoId": null, "zone": "east" },
+    { "id": "jiaoyuan", "name": "教苑楼（田家炳教育书院）", "officialId": 61850, "panoId": 64287, "zone": "east" },
+    { "id": "concert-hall", "name": "音乐厅", "officialId": 61847, "panoId": 64274, "zone": "east" },
+    { "id": "no5", "name": "西部5号楼（对外汉语学院小红楼）", "officialId": 63543, "panoId": null, "zone": "west" },
+    { "id": "west-conference", "name": "西部会议中心 · 校史馆", "officialId": 63572, "panoId": 64276, "zone": "west" },
+    { "id": "ball-gym", "name": "球类馆", "officialId": 63564, "panoId": 64259, "zone": "west" },
+    { "id": "admin", "name": "综合办公楼", "officialId": 63568, "panoId": 64282, "zone": "west" },
+    { "id": "gate-west", "name": "桂林路100号正门", "officialId": 63478, "panoId": 64284, "zone": "west" },
+    { "id": "gate-east", "name": "桂林路81号东门", "officialId": null, "panoId": null, "zone": "east" },
+    { "id": "xuesi-lake-pavilion", "name": "学思湖湖心亭 · 九曲桥 · 陶行知像", "officialId": null, "panoId": 64286, "zone": "east" }
+  ],
+  "l2Pilot": [
+    { "id": "archive", "name": "档案馆", "officialId": 63539, "panoId": null, "zone": "west", "pilot": true }
+  ]
+}
