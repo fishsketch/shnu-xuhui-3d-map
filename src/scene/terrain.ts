@@ -26,6 +26,7 @@ export interface TerrainResult {
   islandTrees: Pt[];
   /** 运动场轮廓（植被避让） */
   pitches: Poly[];
+  setLegacyPavilionVisible: (visible: boolean) => void;
   heightAt: (x: number, z: number) => number;
   update: (elapsed: number, dt: number) => void;
 }
@@ -126,6 +127,7 @@ export function createCampusTerrain(): TerrainResult {
     footprints: props.footprints,
     islandTrees: water.islandTrees,
     pitches,
+    setLegacyPavilionVisible: water.setLegacyPavilionVisible,
     heightAt: ground.heightAt,
     update,
   };

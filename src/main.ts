@@ -175,7 +175,10 @@ async function boot(): Promise<void> {
     renderer,
     camera,
     quality: qualityLevel,
-    onBuildingReady: (id) => built.setLegacyVisible(id, false),
+    onBuildingReady: (id) => {
+      if (id === 'xuesi-pavilion') terrain.setLegacyPavilionVisible(false);
+      else built.setLegacyVisible(id, false);
+    },
     nightEmissive,
   });
   debug.glbReady = glbCtrl.readyPromise;

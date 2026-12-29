@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 PALETTE_PATH = ROOT / "art" / "palette.json"
 OUT_DIR = ROOT / "assets-src" / "textures"
-SIZE = 1024
+SIZE = 512
 
 
 def load_palette() -> dict[str, tuple[int, int, int]]:
@@ -214,7 +214,7 @@ def gen_dark_wood(base_rgb: tuple[int, int, int]) -> None:
 
 
 def gen_sign_plaque(filename: str, text: str, bg_hex: str, fg_hex: str) -> None:
-    w, h = 1024, 256
+    w, h = 512, 128
     img = Image.new("RGB", (w, h), bg_hex)
     draw = ImageDraw.Draw(img)
     font = None
@@ -226,7 +226,7 @@ def gen_sign_plaque(filename: str, text: str, bg_hex: str, fg_hex: str) -> None:
     ]:
         if Path(candidate).exists():
             try:
-                font = ImageFont.truetype(candidate, 118)
+                font = ImageFont.truetype(candidate, 58)
                 break
             except Exception:
                 pass
@@ -234,7 +234,7 @@ def gen_sign_plaque(filename: str, text: str, bg_hex: str, fg_hex: str) -> None:
         font = ImageFont.load_default()
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    draw.rectangle([16, 16, w - 16, h - 16], outline=fg_hex, width=6)
+    draw.rectangle([8, 8, w - 8, h - 8], outline=fg_hex, width=4)
     draw.text(((w - tw) / 2 - bbox[0], (h - th) / 2 - bbox[1]), text, fill=fg_hex, font=font)
     img.save(OUT_DIR / filename)
 
@@ -248,6 +248,11 @@ def main() -> None:
     gen_plaster("cream_plaster", pal["warm_cream_plaster"], 0.78, 222)
     gen_plaster("concrete_canopy", pal["concrete_canopy"], 0.82, 333, panel_grid=4)
     gen_plaster("red_gable", pal["chinese_red_gable"], 0.82, 444)
+    gen_plaster("wenyuan_terracotta", pal["wenyuan_terracotta"], 0.76, 451, panel_grid=8)
+    gen_plaster("xiafei_rust_clad", pal["xiafei_rust_clad"], 0.68, 452, panel_grid=6)
+    gen_plaster("sandstone_tower", pal["sandstone_tower"], 0.76, 453, panel_grid=8)
+    gen_plaster("travertine_stone", pal["travertine_stone"], 0.74, 454, panel_grid=4)
+    gen_plaster("dark_concrete", (94, 97, 102), 0.82, 455, panel_grid=4)
     gen_plaster("ground_asphalt", pal["asphalt_road"], 0.88, 555)
     gen_plaster("ground_grass", pal["campus_lawn"], 0.92, 666)
     gen_plaster("ground_track_red", pal["track_terracotta"], 0.84, 777)
@@ -255,6 +260,10 @@ def main() -> None:
     gen_window_glass(pal["glass_day_slate"])
     gen_dark_wood(pal["window_mullion_dark"])
     gen_sign_plaque("sign_yijiao.png", "第一教学大楼", "#4A3E38", "#E6C165")
+    gen_sign_plaque("sign_wenyuan.png", "文 苑 楼", "#8F3F34", "#F2CE72")
+    gen_sign_plaque("sign_xiafei.png", "霞 棐 剧 院", "#7A2D23", "#F2CE72")
+    gen_sign_plaque("sign_concert.png", "音 乐 厅", "#3E3632", "#F2CE72")
+    gen_sign_plaque("sign_jiaoyuan.png", "教 苑 楼", "#E9E3D5", "#6E3427")
     print(f"Generated PBR textures in {OUT_DIR}")
 
 

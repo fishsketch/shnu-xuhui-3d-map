@@ -70,5 +70,6 @@
 | **P1 · 视觉规范与色板 (B)** | Antigravity | ✅ 已完成（闸门 1） | `docs/BENCHMARK-NOTES.md`、`docs/ART-BIBLE.md`、`art/palette.json`（16 主色）、`art/refs/`（含官方 2.5D 地图主基准） |
 | **P1/P3-A · 统一建筑与地面数据 (C)** | Antigravity（统一接管） | ✅ 基础版已生成 | `scripts/build_master_geojson.py` → `data/buildings.master.geojson`（259 栋）、`data/ground-2d.geojson`（129 要素） |
 | **P2 · Blender 管线与一教/档案馆试点 (D)** | Antigravity | ✅ 已完成（用户已确认） | `H:\tools\blender`（4.2.9 LTS）、`tools/textures/generate_textures.py`、`tools/blender/lib/`、`tools/compress-glb.mjs`、`src/scene/glbLoader.ts`、`docs/pilot/`（0 错误） |
-| **GitHub 托管** | Antigravity | 🔄 本轮初始化推送 | 私有仓库 `fishsketch/shnu-xuhui-3d-map` |
-| **P3-B/C/D · 全校地标/批量/官方2.5D植被路网** | Antigravity | ⏳ 待按大纲分步推进 | 见 `docs/ROADMAP.md` §4 |
+| **GitHub 托管** | Antigravity | ✅ 已同步 | 私有仓库 `fishsketch/shnu-xuhui-3d-map` (`main`) |
+| **P3-B 批 1 · 东区核心地标** | Antigravity | ✅ 已完成 | 文苑楼/教苑楼群/霞棐剧院/音乐厅+音乐学院/学思湖六角亭（WebP+Meshopt 压缩，5 视角 `docs/p3b-east/` 0 报错） |
+| **P3-B 批 2/3 & P3-C/D** | Antigravity | ⏳ 待用户确认后推进 | 西区核心地标、全校 L2/L3 批量、官方 2.5D 风格树木/路网/运河改造 |

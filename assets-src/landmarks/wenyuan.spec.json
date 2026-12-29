@@ -1,0 +1,27 @@
+{
+  "id": "wenyuan",
+  "name": "文苑楼（上海师范大学博物馆）",
+  "officialId": 61733,
+  "panoId": 64285,
+  "center": [235.16, -136.83],
+  "tower": {
+    "widthEW": 45.22,
+    "depthNS": 21.47,
+    "plinthH": 0.75,
+    "levels": 14,
+    "centerHeight": 46.2,
+    "wingHeight": 42.9,
+    "centerWidth": 28.0,
+    "stairwellWidth": 5.8
+  },
+  "podium": {
+    "centerWidth": 15.6,
+    "centerDepth": 5.2,
+    "centerHeight": 10.6,
+    "wingWidth": 10.4,
+    "wingDepth": 2.2,
+    "wingHeight": 9.6,
+    "mainArchRadius": 2.55,
+    "sideArchRadius": 1.02
+  }
+}

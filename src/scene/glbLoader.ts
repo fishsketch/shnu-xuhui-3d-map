@@ -11,6 +11,7 @@ export interface GlbManifestEntry {
   name: string;
   tier: 'L1' | 'L2' | 'L3';
   center: [number, number];
+  yOffset?: number;
   bbox?: [number, number];
   lodUrls: Partial<Record<'lod0' | 'lod1' | 'lod2', string>>;
   triangles?: Record<string, number>;
@@ -152,7 +153,7 @@ export function loadCampusGlbOverrides(options: {
       for (const entry of manifest.buildings) {
         const lod = new THREE.LOD();
         lod.name = `glb-${entry.id}`;
-        lod.position.set(entry.center[0], 0, entry.center[1]);
+        lod.position.set(entry.center[0], entry.yOffset ?? 0, entry.center[1]);
         group.add(lod);
 
         const rec: LoadedBuildingRecord = {

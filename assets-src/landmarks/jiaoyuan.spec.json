@@ -1,0 +1,24 @@
+{
+  "id": "jiaoyuan",
+  "name": "教苑楼（田家炳教育书院 / 心理学院）",
+  "officialId": 61850,
+  "panoId": 64287,
+  "center": [224.83, 28.21],
+  "annexNorth": "osm-863132645",
+  "annexSouth": "osm-863132647",
+  "tower": {
+    "levels": 12,
+    "height": 39.0,
+    "crownHeight": 43.2
+  },
+  "podium": {
+    "levels": 6,
+    "height": 22.2
+  },
+  "pergola": {
+    "northHeight": 14.8,
+    "northTop": 18.2,
+    "southHeight": 18.5,
+    "southTop": 21.5
+  }
+}

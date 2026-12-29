@@ -10,8 +10,8 @@
         -27.63
       ],
       "bbox": [
-        103,
-        46.6
+        40,
+        20
       ],
       "lodUrls": {
         "lod0": "./assets/buildings/yijiao.lod0.glb",
@@ -24,9 +24,9 @@
         "lod2": 4992
       },
       "bytes": {
-        "lod0": 5586136,
-        "lod1": 4358816,
-        "lod2": 4159824
+        "lod0": 548392,
+        "lod1": 536340,
+        "lod2": 198476
       }
     },
     {
@@ -38,8 +38,8 @@
         -42.05
       ],
       "bbox": [
-        40.4,
-        20.5
+        40,
+        20
       ],
       "lodUrls": {
         "lod0": "./assets/buildings/archive.lod0.glb",
@@ -52,9 +52,234 @@
         "lod2": 1648
       },
       "bytes": {
-        "lod0": 3483876,
-        "lod1": 3402868,
-        "lod2": 3298900
+        "lod0": 277444,
+        "lod1": 199448,
+        "lod2": 135808
+      }
+    },
+    {
+      "id": "wenyuan",
+      "name": "文苑楼（上海师范大学博物馆）",
+      "tier": "L1",
+      "center": [
+        235.16,
+        -136.83
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/wenyuan.lod0.glb",
+        "lod1": "./assets/buildings/wenyuan.lod1.glb",
+        "lod2": "./assets/buildings/wenyuan.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 9926,
+        "lod1": 9602,
+        "lod2": 5544
+      },
+      "bytes": {
+        "lod0": 358392,
+        "lod1": 356268,
+        "lod2": 118228
+      }
+    },
+    {
+      "id": "jiaoyuan",
+      "name": "教苑楼（田家炳教育书院 / 心理学院）",
+      "tier": "L1",
+      "center": [
+        224.83,
+        28.21
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/jiaoyuan.lod0.glb",
+        "lod1": "./assets/buildings/jiaoyuan.lod1.glb",
+        "lod2": "./assets/buildings/jiaoyuan.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 48188,
+        "lod1": 21008,
+        "lod2": 12824
+      },
+      "bytes": {
+        "lod0": 877460,
+        "lod1": 406812,
+        "lod2": 207064
+      }
+    },
+    {
+      "id": "osm-863132645",
+      "name": "教苑楼（田家炳教育书院 / 心理学院）附属楼",
+      "tier": "L2",
+      "center": [
+        167.78,
+        18.54
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/osm-863132645.lod0.glb",
+        "lod1": "./assets/buildings/osm-863132645.lod1.glb",
+        "lod2": "./assets/buildings/osm-863132645.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 8520,
+        "lod1": 3852,
+        "lod2": 2328
+      },
+      "bytes": {
+        "lod0": 245280,
+        "lod1": 159200,
+        "lod2": 78916
+      }
+    },
+    {
+      "id": "osm-863132647",
+      "name": "教苑楼（田家炳教育书院 / 心理学院）附属楼",
+      "tier": "L2",
+      "center": [
+        179.07,
+        52.6
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/osm-863132647.lod0.glb",
+        "lod1": "./assets/buildings/osm-863132647.lod1.glb",
+        "lod2": "./assets/buildings/osm-863132647.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 12216,
+        "lod1": 5436,
+        "lod2": 3336
+      },
+      "bytes": {
+        "lod0": 326460,
+        "lod1": 199324,
+        "lod2": 92828
+      }
+    },
+    {
+      "id": "xiafei-theater",
+      "name": "霞棐剧院 / 艺苑楼 / 文科实训楼",
+      "tier": "L1",
+      "center": [
+        215.34,
+        101.48
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/xiafei-theater.lod0.glb",
+        "lod1": "./assets/buildings/xiafei-theater.lod1.glb",
+        "lod2": "./assets/buildings/xiafei-theater.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 21366,
+        "lod1": 9354,
+        "lod2": 5632
+      },
+      "bytes": {
+        "lod0": 450200,
+        "lod1": 379428,
+        "lod2": 121928
+      }
+    },
+    {
+      "id": "concert-hall",
+      "name": "音乐厅",
+      "tier": "L1",
+      "center": [
+        182.56,
+        -31.83
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/concert-hall.lod0.glb",
+        "lod1": "./assets/buildings/concert-hall.lod1.glb",
+        "lod2": "./assets/buildings/concert-hall.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 862,
+        "lod1": 814,
+        "lod2": 800
+      },
+      "bytes": {
+        "lod0": 601476,
+        "lod1": 595760,
+        "lod2": 132952
+      }
+    },
+    {
+      "id": "music-school",
+      "name": "音乐学院楼",
+      "tier": "L2",
+      "center": [
+        246.54,
+        -17.12
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/music-school.lod0.glb",
+        "lod1": "./assets/buildings/music-school.lod1.glb",
+        "lod2": "./assets/buildings/music-school.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 15244,
+        "lod1": 6460,
+        "lod2": 3616
+      },
+      "bytes": {
+        "lod0": 443436,
+        "lod1": 293616,
+        "lod2": 152932
+      }
+    },
+    {
+      "id": "xuesi-pavilion",
+      "name": "学思湖湖心亭",
+      "tier": "L1",
+      "center": [
+        305.2,
+        -9.4
+      ],
+      "bbox": [
+        6.5,
+        6.5
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/xuesi-pavilion.lod0.glb",
+        "lod1": "./assets/buildings/xuesi-pavilion.lod1.glb",
+        "lod2": "./assets/buildings/xuesi-pavilion.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 692,
+        "lod1": 692,
+        "lod2": 452
+      },
+      "yOffset": 0.42,
+      "bytes": {
+        "lod0": 263756,
+        "lod1": 263756,
+        "lod2": 49444
       }
     }
   ]

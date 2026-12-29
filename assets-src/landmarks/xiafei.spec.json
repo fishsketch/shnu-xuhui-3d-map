@@ -1,0 +1,15 @@
+{
+  "id": "xiafei-theater",
+  "name": "霞棐剧院 / 艺苑楼 / 文科实训楼",
+  "officialId": 73946,
+  "center": [215.34, 101.48],
+  "eastBlock": {
+    "levels": 5,
+    "height": 21.0,
+    "flyTowerHeight": 25.8
+  },
+  "westColonnade": {
+    "levels": 3,
+    "height": 12.2
+  }
+}

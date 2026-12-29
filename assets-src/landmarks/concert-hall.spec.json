@@ -1,0 +1,17 @@
+{
+  "id": "concert-hall",
+  "name": "音乐厅",
+  "officialId": 61847,
+  "panoId": 64274,
+  "center": [182.56, -31.83],
+  "length": 40.65,
+  "width": 18.15,
+  "eaveHeight": 9.6,
+  "ridgeHeight": 2.8,
+  "canopy": {
+    "width": 14.5,
+    "depth": 4.8,
+    "bottomZ": 5.4,
+    "height": 1.1
+  }
+}

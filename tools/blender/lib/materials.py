@@ -217,3 +217,28 @@ def apply_box_uv_meters(obj: bpy.types.Object, meters_per_tile: float = 2.4) -> 
     bm.to_mesh(me)
     bm.free()
     me.update()
+
+
+def create_campus_materials(pal: dict[str, dict]) -> dict[str, bpy.types.Material]:
+    """Create the shared palette-calibrated Blender PBR material dictionary."""
+    return {
+        "red_brick": get_or_create_pbr_material("red_brick", "red_brick", pal["shnu_red_brick"]["hex"], 0.86, 0.0, (1.0, 1.0)),
+        "ochre_stucco": get_or_create_pbr_material("ochre_stucco", "ochre_stucco", pal["yijiao_ochre_stucco"]["hex"], 0.84, 0.0, (1.0, 1.0)),
+        "cream_plaster": get_or_create_pbr_material("cream_plaster", "cream_plaster", pal["warm_cream_plaster"]["hex"], 0.78, 0.0, (1.0, 1.0)),
+        "concrete_canopy": get_or_create_pbr_material("concrete_canopy", "concrete_canopy", pal["concrete_canopy"]["hex"], 0.82, 0.0, (0.5, 0.5)),
+        "slate_tile": get_or_create_pbr_material("slate_tile", "slate_tile", pal["slate_roof_tile"]["hex"], 0.72, 0.04, (1.2, 1.2)),
+        "red_gable": get_or_create_pbr_material("red_gable", "red_gable", pal["chinese_red_gable"]["hex"], 0.82, 0.0, (1.0, 1.0)),
+        "wenyuan_terracotta": get_or_create_pbr_material("wenyuan_terracotta", "wenyuan_terracotta", pal["wenyuan_terracotta"]["hex"], 0.76, 0.0, (1.0, 1.0)),
+        "xiafei_rust_clad": get_or_create_pbr_material("xiafei_rust_clad", "xiafei_rust_clad", pal["xiafei_rust_clad"]["hex"], 0.68, 0.05, (0.8, 0.8)),
+        "sandstone_tower": get_or_create_pbr_material("sandstone_tower", "sandstone_tower", pal["sandstone_tower"]["hex"], 0.76, 0.0, (1.0, 1.0)),
+        "travertine_stone": get_or_create_pbr_material("travertine_stone", "travertine_stone", pal["travertine_stone"]["hex"], 0.74, 0.0, (0.8, 0.8)),
+        "dark_concrete": get_or_create_pbr_material("dark_concrete", "dark_concrete", "#5E6166", 0.82, 0.02, (0.8, 0.8)),
+        "plinth_stone": get_or_create_pbr_material("plinth_stone", "plinth_stone", pal["granite_plinth"]["hex"], 0.78, 0.0, (1.0, 1.0)),
+        "dark_wood": get_or_create_pbr_material("dark_wood", "dark_wood", pal["window_mullion_dark"]["hex"], 0.50, 0.12, (1.0, 1.0)),
+        "window_glass": get_or_create_pbr_material("window_glass", "window_glass", pal["glass_day_slate"]["hex"], 0.12, 0.22, (1.0, 1.0)),
+        "sign_yijiao": get_or_create_pbr_material("sign_yijiao", None, "#4A3E38", 0.45, 0.15, single_image="sign_yijiao.png"),
+        "sign_wenyuan": get_or_create_pbr_material("sign_wenyuan", None, "#8F3F34", 0.45, 0.15, single_image="sign_wenyuan.png"),
+        "sign_xiafei": get_or_create_pbr_material("sign_xiafei", None, "#7A2D23", 0.45, 0.15, single_image="sign_xiafei.png"),
+        "sign_concert": get_or_create_pbr_material("sign_concert", None, "#3E3632", 0.45, 0.15, single_image="sign_concert.png"),
+        "sign_jiaoyuan": get_or_create_pbr_material("sign_jiaoyuan", None, "#E9E3D5", 0.45, 0.15, single_image="sign_jiaoyuan.png"),
+    }

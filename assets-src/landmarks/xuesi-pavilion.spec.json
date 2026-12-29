@@ -1,0 +1,12 @@
+{
+  "id": "xuesi-pavilion",
+  "name": "学思湖湖心亭",
+  "panoId": 64286,
+  "center": [305.2, -9.4],
+  "yOffset": 0.42,
+  "radius": 2.15,
+  "columnHeight": 2.45,
+  "eaveRadius": 3.15,
+  "apexHeight": 4.35,
+  "finialTop": 4.85
+}

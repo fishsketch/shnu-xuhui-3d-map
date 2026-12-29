@@ -1,0 +1,90 @@
+{
+  "errors": [],
+  "views": [
+    {
+      "file": "web-wenyuan.png",
+      "view": [
+        300,
+        42,
+        -60,
+        235,
+        -140
+      ],
+      "stats": {
+        "frameMs": 42,
+        "calls": 98,
+        "triangles": 1411959,
+        "bootMs": 5023
+      },
+      "pngBytes": 1058663
+    },
+    {
+      "file": "web-lake-pavilion.png",
+      "view": [
+        300,
+        46,
+        78,
+        300,
+        -14
+      ],
+      "stats": {
+        "frameMs": 12,
+        "calls": 125,
+        "triangles": 1481723,
+        "bootMs": 5023
+      },
+      "pngBytes": 1005486
+    },
+    {
+      "file": "web-jiaoyuan-canal.png",
+      "view": [
+        105,
+        68,
+        95,
+        205,
+        18
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 169,
+        "triangles": 1525606,
+        "bootMs": 5023
+      },
+      "pngBytes": 1188219
+    },
+    {
+      "file": "web-xiafei.png",
+      "view": [
+        145,
+        38,
+        162,
+        215,
+        98
+      ],
+      "stats": {
+        "frameMs": 15,
+        "calls": 166,
+        "triangles": 1525124,
+        "bootMs": 5023
+      },
+      "pngBytes": 859211
+    },
+    {
+      "file": "web-east-aerial.png",
+      "view": [
+        85,
+        185,
+        220,
+        235,
+        10
+      ],
+      "stats": {
+        "frameMs": 4,
+        "calls": 187,
+        "triangles": 1525760,
+        "bootMs": 5023
+      },
+      "pngBytes": 1374767
+    }
+  ]
+}

@@ -127,6 +127,7 @@ def export_object_glb(obj: bpy.types.Object, out_path: Path) -> int:
         export_texcoords=True,
         export_normals=True,
         export_materials="EXPORT",
-        export_image_format="AUTO",
+        export_image_format="WEBP",
+        export_image_quality=82,
     )
     return tri_count

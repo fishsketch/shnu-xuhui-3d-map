@@ -280,6 +280,9 @@ def build_l2_building(
     mat_map: dict[str, bpy.types.Material],
     bay_w: float = 3.8,
     detail_level: str = "lod0",
+    wall_mat: str = "red_brick",
+    spandrel_mat: str = "ochre_stucco",
+    trim_mat: str = "cream_plaster",
 ) -> bpy.types.Object:
     """Build a complete L2 procedural building from footprint polygon with 3D facade & roof."""
     from .roof import build_flat_roof_into_bm, build_hip_roof_from_poly_into_bm
@@ -299,9 +302,9 @@ def build_l2_building(
 
     mats = {
         "plinth": idx("plinth_stone"),
-        "wall": idx("red_brick"),
-        "ochre_stucco": idx("ochre_stucco"),
-        "trim": idx("cream_plaster"),
+        "wall": idx(wall_mat),
+        "spandrel": idx(spandrel_mat),
+        "trim": idx(trim_mat),
         "mullion": idx("dark_wood"),
         "glass": idx("window_glass"),
         "roof_slate": idx("slate_tile"),
@@ -329,7 +332,7 @@ def build_l2_building(
             floor_h,
             bay_w,
             mats,
-            spandrel_mat="ochre_stucco",
+            spandrel_mat="spandrel",
             detail_level=detail_level,
         )
 

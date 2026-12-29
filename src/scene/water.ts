@@ -23,6 +23,7 @@ export interface WaterResult {
   platforms: WalkPlatform[];
   /** 湖心岛上预留的树木位置（供植被模块使用） */
   islandTrees: Pt[];
+  setLegacyPavilionVisible: (visible: boolean) => void;
   update: (elapsed: number) => void;
 }
 
@@ -72,6 +73,11 @@ export function createWater(): WaterResult {
   const water = getWaterShapes();
   const group = new THREE.Group();
   const colliders: Collider[] = [];
+  const legacyPavilion = new THREE.Group();
+  legacyPavilion.name = 'legacy-xuesi-pavilion';
+  const setLegacyPavilionVisible = (visible: boolean): void => {
+    legacyPavilion.visible = visible;
+  };
   const platforms: WalkPlatform[] = [];
   const col = new Collector();
   const hard = new Collector();
@@ -168,7 +174,8 @@ export function createWater(): WaterResult {
       const z=pavZ+side*.44;
       pav.add(benchMat,placedBox(1.05,.08,.2,pavX,islandTop+.42,z));
     }
-    pav.flush(group,true);
+    pav.flush(legacyPavilion, true);
+    group.add(legacyPavilion);
 
     // 九曲桥：西岸通往湖心岛
     const bridgePts = LAKE_BRIDGE;
@@ -352,6 +359,7 @@ export function createWater(): WaterResult {
     colliders,
     platforms,
     islandTrees: [],
+    setLegacyPavilionVisible,
     update: (elapsed: number) => {
       waterMat.uniforms.uTime.value = elapsed;
     },

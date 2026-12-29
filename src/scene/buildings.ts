@@ -417,20 +417,20 @@ function createFacadeDetails(solid: Collector, group: THREE.Group, night: NightE
         for(let i=0;i<=n;i++){
           const x=(i/n-.5)*(f.len-.38);
           if (main && Math.abs(x)<3.6) continue;
-          solid.add(sandstone,frameBox(f,.42,h-base,.4,x,(h+base)/2,.18));
+          targetSolid.add(sandstone,frameBox(f,.42,h-base,.4,x,(h+base)/2,.18));
         }
-        solid.add(ivory,frameBox(f,f.len+.65,.64,.82,0,h+.5,.16));
+        targetSolid.add(ivory,frameBox(f,f.len+.65,.64,.82,0,h+.5,.16));
         if(!main) continue;
-        solid.add(window,frameBox(f,6.1,h-base+2.32,.56,0,(h+base+2.32)/2,.37));
+        targetSolid.add(window,frameBox(f,6.1,h-base+2.32,.56,0,(h+base+2.32)/2,.37));
         for(const x of [-3.3,-1.05,1.05,3.3]){
-          solid.add(ivory,frameBox(f,Math.abs(x)>2?.63:.12,h-base+2.5,.85,x,(h+base+2.5)/2,.5));
+          targetSolid.add(ivory,frameBox(f,Math.abs(x)>2?.63:.12,h-base+2.5,.85,x,(h+base+2.5)/2,.5));
         }
-        for(let k=3;k<=b.levels;k++)solid.add(sandstone,frameBox(f,6.25,.24,.26,0,PLINTH_H+3.3*k,.81));
+        for(let k=3;k<=b.levels;k++)targetSolid.add(sandstone,frameBox(f,6.25,.24,.26,0,PLINTH_H+3.3*k,.81));
         for(const side of [-1,1]){
-          solid.add(sandstone,frameBox(f,8.65,1.95,1.06,side*7.75,h+1.64,.01));
-          solid.add(ivory,frameBox(f,9.55,.48,1.65,side*7.75,h+2.8,.26));
+          targetSolid.add(sandstone,frameBox(f,8.65,1.95,1.06,side*7.75,h+1.64,.01));
+          targetSolid.add(ivory,frameBox(f,9.55,.48,1.65,side*7.75,h+2.8,.26));
         }
-        solid.add(ivory,frameBox(f,7.45,.36,1.04,0,h+2.39,.21));
+        targetSolid.add(ivory,frameBox(f,7.45,.36,1.04,0,h+2.39,.21));
         flood(f,f.len,7,base+.1,26,1);
       } else if(f.len>26) {
         // 西四至西九长边的通长阳台、分户隔板和顶层开敞构架。
@@ -552,7 +552,17 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
   const buildings = OSM_CAMPUS.buildings;
   const group = new THREE.Group();
   const shared = new Collector();
-  const GLB_ISOLATED_IDS = new Set(['yijiao', 'archive']);
+  const GLB_ISOLATED_IDS = new Set([
+    'yijiao',
+    'archive',
+    'wenyuan',
+    'jiaoyuan',
+    'osm-863132645',
+    'osm-863132647',
+    'xiafei-theater',
+    'concert-hall',
+    'music-school',
+  ]);
   const isolatedCollectors = new Map<string, Collector>();
   const legacyVisualById = new Map<string, THREE.Group>();
   const collectorFor = (id: string): Collector => {
@@ -712,28 +722,28 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
       frameObstacle(colliders,frame,15.6,5.35,0,2.675,11.9,'文苑楼门厅');
       for(const x of [-12.8,12.8])frameObstacle(colliders,frame,10.25,2.42,x,1.21,10.2,'文苑楼裙房');
       frameObstacle(colliders,frame,16.8,1.37,0,5.88,.75,'门阶');
-      spawn = buildWenyuan(shared, frame, topY, glassCurtainMat, creamMat, warmRedMat, doorMat);
+      spawn = buildWenyuan(targetCol, frame, topY, glassCurtainMat, creamMat, warmRedMat, doorMat);
     } else if (b.id === 'xiafei-theater') {
       frameObstacle(colliders,frame,frame.len*.4,5.8,-frame.len*.2,2.9,8,'剧院门厅');
       frameObstacle(colliders,frame,22,7.15,frame.len*.24,3.575,11.2,'剧院入口');
-      spawn = buildXiafei(shared, frame, bundle.material, bundle.tileW, bundle.tileH, glassCurtainMat, creamMat);
+      spawn = buildXiafei(targetCol, frame, bundle.material, bundle.tileW, bundle.tileH, glassCurtainMat, creamMat);
     } else if (b.id === 'west-lib-main') {
-      spawn = buildEntrance(shared, frame, grand!, { ...mats, canopy: whiteMat, pillar: whiteMat }, topY);
-      shared.add(glassCurtainMat, frameBox(frame, 17.5, 3, .5, 0, 5.42, .21));
-      shared.add(createSignboardMaterial('上海师范大学图书馆', '#c9c4ba', '#7c342b', 1024, 192), framePlate(frame, 13, 1.42, 0, 9.92, .17));
+      spawn = buildEntrance(targetCol, frame, grand!, { ...mats, canopy: whiteMat, pillar: whiteMat }, topY);
+      targetCol.add(glassCurtainMat, frameBox(frame, 17.5, 3, .5, 0, 5.42, .21));
+      targetCol.add(createSignboardMaterial('上海师范大学图书馆', '#c9c4ba', '#7c342b', 1024, 192), framePlate(frame, 13, 1.42, 0, 9.92, .17));
     } else if (b.id === 'jiaoyuan') {
-      spawn = buildEntrance(shared, frame, grand!, mats, topY);
-      shared.add(latticeMat, frameBox(frame, 12.5, 11.5, 0.4, frame.len * 0.24, PLINTH_H + 6.5, 0.25));
+      spawn = buildEntrance(targetCol, frame, grand!, mats, topY);
+      targetCol.add(latticeMat, frameBox(frame, 12.5, 11.5, 0.4, frame.len * 0.24, PLINTH_H + 6.5, 0.25));
     } else if (b.id === 'concert-hall') {
-      spawn = buildEntrance(shared, frame, grand!, mats, topY);
+      spawn = buildEntrance(targetCol, frame, grand!, mats, topY);
       for (const lx of [-6.2,6.2]) {
-        shared.add(warmRedMat,frameBox(frame,.78,6.4,.75,lx,3.2,.39));
+        targetCol.add(warmRedMat,frameBox(frame,.78,6.4,.75,lx,3.2,.39));
         const [x,z] = at(frame,lx*.73,1.7);
-        shared.add(warmRedMat,placedCylinder(.45,.41,.86,x,5.38,z,14));
-        shared.add(lampMat,placedCylinder(.33,.33,.16,x,4.91,z,14));
-        shared.add(doorMat,placedCylinder(.045,.045,.62,x,6.1,z,6));
+        targetCol.add(warmRedMat,placedCylinder(.45,.41,.86,x,5.38,z,14));
+        targetCol.add(lampMat,placedCylinder(.33,.33,.16,x,4.91,z,14));
+        targetCol.add(doorMat,placedCylinder(.045,.045,.62,x,6.1,z,6));
       }
-      shared.add(glassCurtainMat,frameBox(frame,10.6,1.35,.42,0,4.6,.18));
+      targetCol.add(glassCurtainMat,frameBox(frame,10.6,1.35,.42,0,4.6,.18));
     } else {
       const spec: EntranceSpec =
         grand ??
