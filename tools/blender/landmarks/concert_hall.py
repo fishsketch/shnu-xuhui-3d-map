@@ -9,8 +9,8 @@ import bpy
 import bmesh
 from mathutils import Matrix
 
-from ..lib.coords import Pt2, compute_obb_frame
-from ..lib.facade import add_box_to_bm, extrude_polygon_to_bm, offset_poly_simple
+from ..lib.coords import Pt2, compute_obb_frame, ensure_ccw
+from ..lib.facade import add_box_to_bm, add_wall_bay_detail, extrude_polygon_to_bm, offset_poly_simple
 from ..lib.roof import add_pitched_bar_roof_into_bm
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -146,5 +146,71 @@ def build_concert_hall(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mate
     for m in mat_list:
         mesh.materials.append(m)
     obj = bpy.data.objects.new(f"concert-hall_{detail_level}", mesh)
+    bpy.context.collection.objects.link(obj)
+    return obj
+
+
+def build_music_school(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material], detail_level: str = "lod0") -> bpy.types.Object:
+    """Dedicated builder for L-shaped 音乐学院楼 (music-school) with two cleanly fitted hipped wing roofs."""
+    pts = ensure_ccw(poly_xy)
+    plinth_h = 0.75
+    levels = 3
+    wall_top = plinth_h + levels * 3.75  # 12.0m
+
+    mat_list: list[bpy.types.Material] = []
+    mat_idx: dict[str, int] = {}
+
+    def idx(key: str) -> int:
+        if key not in mat_idx:
+            mat_idx[key] = len(mat_list)
+            mat_list.append(mat_map[key])
+        return mat_idx[key]
+
+    mats = {
+        "plinth": idx("plinth_stone"),
+        "wall": idx("cream_plaster"),
+        "spandrel": idx("red_brick"),
+        "trim": idx("red_brick"),
+        "mullion": idx("dark_wood"),
+        "glass": idx("window_glass"),
+        "slate": idx("slate_tile"),
+        "cream": idx("cream_plaster"),
+    }
+
+    bm = bmesh.new()
+    extrude_polygon_to_bm(bm, offset_poly_simple(pts, 0.18), 0.0, plinth_h, mats["plinth"])
+    extrude_polygon_to_bm(bm, pts, plinth_h, wall_top, mats["wall"])
+
+    fh = (wall_top - plinth_h) / levels
+    for i in range(len(pts)):
+        add_wall_bay_detail(
+            bm, pts[i], pts[(i + 1) % len(pts)], plinth_h, levels, fh, 3.6,
+            mats, spandrel_mat="spandrel", ground_brick=False, detail_level=detail_level,
+        )
+
+    # Two cleanly fitted L-wing hipped roofs (never clips into adjacent 教苑楼 tower)
+    wing_ang = math.radians(1.81)
+    add_pitched_bar_roof_into_bm(
+        bm, cx=-11.6, cy=17.1, length=62.2, width=10.6, angle=wing_ang,
+        eave_z=wall_top, ridge_h=2.6, overhang=0.55,
+        roof_mat_idx=mats["slate"], soffit_mat_idx=mats["cream"],
+        fascia_mat_idx=mats["mullion"], ridge_mat_idx=mats["mullion"],
+        hip_ends=(True, True), detail_level=detail_level,
+    )
+    add_pitched_bar_roof_into_bm(
+        bm, cx=4.6, cy=-2.2, length=29.8, width=12.8, angle=wing_ang + math.pi * 0.5,
+        eave_z=wall_top, ridge_h=2.8, overhang=0.55,
+        roof_mat_idx=mats["slate"], soffit_mat_idx=mats["cream"],
+        fascia_mat_idx=mats["mullion"], ridge_mat_idx=mats["mullion"],
+        hip_ends=(True, True), detail_level=detail_level,
+    )
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(f"music-school_{detail_level}")
+    bm.to_mesh(mesh)
+    bm.free()
+    for m in mat_list:
+        mesh.materials.append(m)
+    obj = bpy.data.objects.new(f"music-school_{detail_level}", mesh)
     bpy.context.collection.objects.link(obj)
     return obj

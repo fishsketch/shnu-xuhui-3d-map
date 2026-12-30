@@ -1,0 +1,129 @@
+{
+  "blenderVersion": "4.2.9 LTS",
+  "l1Count": 32,
+  "l2Buildings": 102,
+  "l3Buildings": 128,
+  "chunks": [
+    {
+      "id": "gate-west",
+      "tier": "L1",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 2756,
+        "lod1": 1188,
+        "lod2": 504
+      }
+    },
+    {
+      "id": "gate-east",
+      "tier": "L1",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 342,
+        "lod1": 222,
+        "lod2": 220
+      }
+    },
+    {
+      "id": "l2-east-academic",
+      "tier": "L2",
+      "buildings": 21,
+      "triangles": {
+        "lod0": 117364,
+        "lod1": 52432,
+        "lod2": 5104
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-east-dorms",
+      "tier": "L2",
+      "buildings": 9,
+      "triangles": {
+        "lod0": 160812,
+        "lod1": 73068,
+        "lod2": 5412
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-academic",
+      "tier": "L2",
+      "buildings": 29,
+      "triangles": {
+        "lod0": 178732,
+        "lod1": 78396,
+        "lod2": 8232
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-dorms",
+      "tier": "L2",
+      "buildings": 17,
+      "triangles": {
+        "lod0": 404748,
+        "lod1": 182256,
+        "lod2": 10656
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-south",
+      "tier": "L2",
+      "buildings": 26,
+      "triangles": {
+        "lod0": 146760,
+        "lod1": 65574,
+        "lod2": 6618
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l3-city-east",
+      "tier": "L3",
+      "buildings": 72,
+      "triangles": {
+        "lod0": 42720,
+        "lod1": 6096
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false
+      }
+    },
+    {
+      "id": "l3-city-west",
+      "tier": "L3",
+      "buildings": 56,
+      "triangles": {
+        "lod0": 28068,
+        "lod1": 3372
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false
+      }
+    }
+  ]
+}

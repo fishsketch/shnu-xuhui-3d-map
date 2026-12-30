@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[2]
 PALETTE_PATH = ROOT / "art" / "palette.json"
 OUT_DIR = ROOT / "assets-src" / "textures"
+PUB_TEX_DIR = ROOT / "public" / "assets" / "textures"
 SIZE = 512
 
 
@@ -82,6 +83,9 @@ def save_pbr(name: str, albedo: np.ndarray, rough: np.ndarray, height: np.ndarra
     albedo_img.save(OUT_DIR / f"{name}_albedo.png")
     rough_img.save(OUT_DIR / f"{name}_roughness.png")
     normal_img.save(OUT_DIR / f"{name}_normal.png")
+    PUB_TEX_DIR.mkdir(parents=True, exist_ok=True)
+    albedo_img.save(PUB_TEX_DIR / f"{name}_albedo.webp", format="WEBP", quality=82)
+    normal_img.save(PUB_TEX_DIR / f"{name}_normal.webp", format="WEBP", quality=82)
 
 
 def gen_red_brick(base_rgb: tuple[int, int, int]) -> None:
@@ -213,10 +217,54 @@ def gen_dark_wood(base_rgb: tuple[int, int, int]) -> None:
     save_pbr("dark_wood", albedo, rough, height, normal_strength=1.2)
 
 
+def gen_dark_brown_granite() -> None:
+    """Large-format coursed dark-brown granite cladding for Conference Center & Admin podium."""
+    rows, cols = 8, 4
+    rng = np.random.default_rng(931)
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE]
+    row_f = (yy / SIZE) * rows
+    row_i = np.floor(row_f).astype(np.int32)
+    row_local = row_f - row_i
+    col_f = (xx / SIZE) * cols
+    col_i = np.floor(col_f).astype(np.int32) % cols
+    col_local = col_f - np.floor(col_f)
+
+    seam = (row_local < 0.04) | (row_local > 0.96) | (col_local < 0.025) | (col_local > 0.975)
+    tile_var = rng.normal(0.0, 0.045, size=(rows, cols, 3)).astype(np.float32)
+    per_px = tile_var[row_i % rows, col_i]
+    grain = fbm_tileable(SIZE, (16, 64), 932) - 0.5
+    base = np.array([87.0, 74.0, 69.0], dtype=np.float32)[None, None, :]
+    stone = base * (1.0 + per_px + grain[:, :, None] * 0.10)
+    seam_col = np.array([48.0, 40.0, 38.0], dtype=np.float32)[None, None, :]
+    albedo = np.where(seam[:, :, None], seam_col, stone)
+    rough = np.where(seam, 0.85, 0.52 + grain * 0.08)
+    height = np.where(seam, 0.35, 0.78 + grain * 0.08)
+    save_pbr("dark_brown_granite", albedo, rough, height, normal_strength=2.4)
+
+
+def gen_frosted_glass() -> None:
+    """Milky-mint frosted glass curtain wall with subtle vertical mullion seams."""
+    cols = 4
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE]
+    col_f = (xx / SIZE) * cols
+    col_local = col_f - np.floor(col_f)
+    seam = (col_local < 0.025) | (col_local > 0.975)
+    grad = 0.93 + 0.10 * (1.0 - yy / SIZE)
+    fine = fbm_tileable(SIZE, (24, 96), 945) - 0.5
+    base = np.array([216.0, 230.0, 224.0], dtype=np.float32)[None, None, :]
+    glass = base * (grad[:, :, None] + fine[:, :, None] * 0.04)
+    seam_col = np.array([62.0, 66.0, 70.0], dtype=np.float32)[None, None, :]
+    albedo = np.where(seam[:, :, None], seam_col, glass)
+    rough = np.where(seam, 0.55, 0.28 + np.abs(fine) * 0.06)
+    height = np.where(seam, 0.35, 0.65)
+    save_pbr("frosted_glass", albedo, rough, height, normal_strength=1.0)
+
+
 def gen_sign_plaque(filename: str, text: str, bg_hex: str, fg_hex: str) -> None:
     w, h = 512, 128
     img = Image.new("RGB", (w, h), bg_hex)
     draw = ImageDraw.Draw(img)
+    font_size = min(58, max(28, int((w - 56) / max(1, len(text)) * 0.95)))
     font = None
     for candidate in [
         r"C:\Windows\Fonts\simhei.ttf",
@@ -226,7 +274,7 @@ def gen_sign_plaque(filename: str, text: str, bg_hex: str, fg_hex: str) -> None:
     ]:
         if Path(candidate).exists():
             try:
-                font = ImageFont.truetype(candidate, 58)
+                font = ImageFont.truetype(candidate, font_size)
                 break
             except Exception:
                 pass
@@ -253,18 +301,44 @@ def main() -> None:
     gen_plaster("sandstone_tower", pal["sandstone_tower"], 0.76, 453, panel_grid=8)
     gen_plaster("travertine_stone", pal["travertine_stone"], 0.74, 454, panel_grid=4)
     gen_plaster("dark_concrete", (94, 97, 102), 0.82, 455, panel_grid=4)
+    gen_plaster("dorm_plaster", (229, 219, 201), 0.80, 456, panel_grid=6)
+    gen_plaster("city_wall_cool", (212, 215, 218), 0.84, 457, panel_grid=4)
     gen_plaster("ground_asphalt", pal["asphalt_road"], 0.88, 555)
     gen_plaster("ground_grass", pal["campus_lawn"], 0.92, 666)
     gen_plaster("ground_track_red", pal["track_terracotta"], 0.84, 777)
     gen_plinth_stone(pal["granite_plinth"])
     gen_window_glass(pal["glass_day_slate"])
     gen_dark_wood(pal["window_mullion_dark"])
+    gen_dark_brown_granite()
+    gen_frosted_glass()
     gen_sign_plaque("sign_yijiao.png", "第一教学大楼", "#4A3E38", "#E6C165")
     gen_sign_plaque("sign_wenyuan.png", "文 苑 楼", "#8F3F34", "#F2CE72")
     gen_sign_plaque("sign_xiafei.png", "霞 棐 剧 院", "#7A2D23", "#F2CE72")
     gen_sign_plaque("sign_concert.png", "音 乐 厅", "#3E3632", "#F2CE72")
     gen_sign_plaque("sign_jiaoyuan.png", "教 苑 楼", "#E9E3D5", "#6E3427")
-    print(f"Generated PBR textures in {OUT_DIR}")
+    gen_sign_plaque("sign_lib_main.png", "上海师范大学图书馆", "#D2CDC2", "#7C342B")
+    gen_sign_plaque("sign_lib_old.png", "零 点 书 房", "#3B3F45", "#EBC978")
+    gen_sign_plaque("sign_no5.png", "对外汉语学院 ICCS", "#8F3F34", "#F0CE74")
+    gen_sign_plaque("sign_ball_gym.png", "球 类 馆", "#E8E3D8", "#9A7428")
+    gen_sign_plaque("sign_west_conf.png", "会议中心 · 校史馆", "#4A3F3B", "#E8C97E")
+    gen_sign_plaque("sign_admin.png", "综 合 办 公 楼", "#4A3F3B", "#EED082")
+    gen_sign_plaque("sign_gate_west.png", "上 海 师 范 大 学", "#2A2826", "#E8C266")
+    gen_sign_plaque("sign_gate_east.png", "上海师范大学", "#EFE8DA", "#9B1B1B")
+    gen_sign_plaque("sign_erjiao.png", "第二教学大楼", "#7A2D24", "#F4D480")
+    gen_sign_plaque("sign_wujiao.png", "第五教学大楼", "#3A3430", "#F2D482")
+    gen_sign_plaque("sign_liujiao.png", "第六教学大楼 · 商学院", "#802E24", "#F4D684")
+    gen_sign_plaque("sign_math_east.png", "数 学 楼", "#7A2D24", "#F4D684")
+    gen_sign_plaque("sign_math_bldg.png", "化学实验楼", "#7A2D24", "#F4D684")
+    gen_sign_plaque("sign_tihua.png", "体 化 楼", "#383A40", "#F4DA92")
+    gen_sign_plaque("sign_xiangzhang.png", "香 樟 苑", "#8E3628", "#F8E098")
+    gen_sign_plaque("sign_badminton.png", "羽 毛 球 馆", "#2E3844", "#F4E0A0")
+    gen_sign_plaque("sign_sanjiao.png", "第三教学大楼", "#843026", "#F6DA8A")
+    gen_sign_plaque("sign_sijiao.png", "文 馨 楼 · 四教", "#3A3632", "#F4D88A")
+    gen_sign_plaque("sign_ziweiyuan.png", "紫 薇 苑", "#8A2E26", "#F8E298")
+    gen_sign_plaque("sign_foreign_n.png", "外语北大楼", "#7A2D24", "#F4D684")
+    gen_sign_plaque("sign_foreign_s.png", "外语南大楼", "#7A2D24", "#F4D684")
+    gen_sign_plaque("sign_lib_arts.png", "文科实验楼", "#7E2E26", "#F6DC8E")
+    print(f"Generated PBR textures in {OUT_DIR} and WebP shared bank in {PUB_TEX_DIR}")
 
 
 if __name__ == "__main__":

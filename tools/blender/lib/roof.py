@@ -10,6 +10,165 @@ from .coords import Pt2, compute_obb_frame, ensure_ccw, frame_point
 from .facade import add_box_to_bm, extrude_polygon_to_bm, offset_poly_simple
 
 
+def _point_in_poly(px: float, py: float, pts: Sequence[Pt2]) -> bool:
+    """Ray-casting point-in-polygon check in 2D."""
+    inside = False
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        if ((y1 > py) != (y2 > py)) and (px < (x2 - x1) * (py - y1) / ((y2 - y1) or 1e-9) + x1):
+            inside = not inside
+    return inside
+
+
+def _poly_area(pts: Sequence[Pt2]) -> float:
+    area = 0.0
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        area += x1 * y2 - x2 * y1
+    return abs(area) * 0.5
+
+
+def _seg_intersect(a: Pt2, b: Pt2, c: Pt2, d: Pt2) -> bool:
+    def ccw(p1: Pt2, p2: Pt2, p3: Pt2) -> float:
+        return (p2[0] - p1[0]) * (p3[1] - p1[1]) - (p2[1] - p1[1]) * (p3[0] - p1[0])
+    d1 = ccw(a, b, c)
+    d2 = ccw(a, b, d)
+    d3 = ccw(c, d, a)
+    d4 = ccw(c, d, b)
+    return ((d1 > 1e-6 and d2 < -1e-6) or (d1 < -1e-6 and d2 > 1e-6)) and (
+        (d3 > 1e-6 and d4 < -1e-6) or (d3 < -1e-6 and d4 > 1e-6)
+    )
+
+
+def _poly_self_intersects(pts: Sequence[Pt2]) -> bool:
+    n = len(pts)
+    if n < 4:
+        return False
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        for j in range(i + 2, n):
+            if i == 0 and j == n - 1:
+                continue
+            c, d = pts[j], pts[(j + 1) % n]
+            if _seg_intersect(a, b, c, d):
+                return True
+    return False
+
+
+def _edge_flipped(orig: Sequence[Pt2], offset: Sequence[Pt2]) -> bool:
+    n = len(orig)
+    if len(offset) != n:
+        return True
+    for i in range(n):
+        j = (i + 1) % n
+        ox, oy = orig[j][0] - orig[i][0], orig[j][1] - orig[i][1]
+        fx, fy = offset[j][0] - offset[i][0], offset[j][1] - offset[i][1]
+        if ox * fx + oy * fy <= 1e-6:
+            return True
+    return False
+
+
+def _safe_inset_limit(pts: Sequence[Pt2], max_inset: float) -> float:
+    base_area = _poly_area(pts)
+    d = max_inset
+    while d >= 0.5:
+        inner = offset_poly_simple(pts, -d)
+        if not _poly_self_intersects(inner) and not _edge_flipped(pts, inner) and _poly_area(inner) > base_area * 0.04:
+            return d
+        d -= 0.35
+    return 0.0
+
+
+def build_swept_hip_roof_into_bm(
+    bm: bmesh.types.BMesh,
+    poly_xy: Sequence[Pt2],
+    eave_z: float,
+    slope_rad: float,
+    overhang: float,
+    roof_mat_idx: int,
+    soffit_mat_idx: int,
+    fascia_mat_idx: int,
+    detail_level: str = "lod0",
+) -> None:
+    """Polygon-conforming swept hipped roof for concave L/U/T heritage buildings (zero OBB overhang)."""
+    pts = ensure_ccw(poly_xy)
+    _ang, _cx, _cy, _length, width = compute_obb_frame(pts)
+    max_inset = min(width * 0.44, 6.8)
+    limit = _safe_inset_limit(pts, max_inset)
+    if limit < 0.7:
+        build_flat_roof_into_bm(bm, pts, eave_z, soffit_mat_idx, roof_mat_idx, fascia_mat_idx, detail_level)
+        return
+
+    eave_ring = offset_poly_simple(pts, overhang)
+    if _poly_self_intersects(eave_ring) or _edge_flipped(pts, eave_ring):
+        eave_ring = offset_poly_simple(pts, 0.15)
+        if _poly_self_intersects(eave_ring) or _edge_flipped(pts, eave_ring):
+            eave_ring = list(pts)
+
+    top_ring = offset_poly_simple(pts, -limit)
+    eave_thick = 0.22
+    rise = max(1.4, min(limit * math.tan(slope_rad), 5.0))
+    z_bot = eave_z
+    z_eave = eave_z + eave_thick
+    z_top = z_eave + rise
+
+    # Bottom soffit & fascia rim
+    b_verts = [bm.verts.new((x, y, z_bot)) for x, y in eave_ring]
+    e_verts = [bm.verts.new((x, y, z_eave)) for x, y in eave_ring]
+    try:
+        f_sof = bm.faces.new(list(reversed(b_verts)))
+        f_sof.material_index = soffit_mat_idx
+    except ValueError:
+        pass
+    n = len(eave_ring)
+    for i in range(n):
+        j = (i + 1) % n
+        try:
+            f_fas = bm.faces.new([b_verts[i], b_verts[j], e_verts[j], e_verts[i]])
+            f_fas.material_index = fascia_mat_idx
+        except ValueError:
+            pass
+
+    rings: list[tuple[list[bmesh.types.BMVert], list[Pt2]]] = [(e_verts, eave_ring)]
+    if detail_level == "lod0" and limit > 2.2:
+        mid_ring = offset_poly_simple(pts, -limit * 0.5)
+        if not _poly_self_intersects(mid_ring) and not _edge_flipped(pts, mid_ring):
+            m_verts = [bm.verts.new((x, y, z_eave + rise * 0.54)) for x, y in mid_ring]
+            rings.append((m_verts, mid_ring))
+    t_verts = [bm.verts.new((x, y, z_top)) for x, y in top_ring]
+    rings.append((t_verts, top_ring))
+
+    for r_idx in range(len(rings) - 1):
+        lo_v = rings[r_idx][0]
+        hi_v = rings[r_idx + 1][0]
+        for i in range(n):
+            j = (i + 1) % n
+            try:
+                f_sl = bm.faces.new([lo_v[i], lo_v[j], hi_v[j], hi_v[i]])
+                f_sl.material_index = roof_mat_idx
+            except ValueError:
+                pass
+
+    try:
+        f_cap = bm.faces.new(t_verts)
+        f_cap.material_index = roof_mat_idx
+    except ValueError:
+        pass
+
+    if detail_level != "lod2":
+        for i in range(n):
+            p0, p1 = top_ring[i], top_ring[(i + 1) % n]
+            elen = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+            if elen < 0.6:
+                continue
+            ang_e = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
+            add_box_to_bm(bm, 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]), z_top + 0.08, elen + 0.16, 0.26, 0.20, ang_e, fascia_mat_idx)
+
+
 def build_flat_roof_into_bm(
     bm: bmesh.types.BMesh,
     poly_xy: Sequence[Pt2],
@@ -19,43 +178,56 @@ def build_flat_roof_into_bm(
     prop_mat_idx: int,
     detail_level: str = "lod0",
 ) -> None:
-    """Flat roof with parapet coping, recessed deck, and rooftop mechanical penthouses."""
+    """Flat roof with clean perimeter parapet walls, recessed deck, and safe rooftop penthouses."""
     pts = ensure_ccw(poly_xy)
-    parapet_h = 0.85
-    # Parapet ring as outer extrusion minus inner deck visual
-    outer = offset_poly_simple(pts, 0.12)
-    extrude_polygon_to_bm(bm, outer, wall_top, wall_top + parapet_h, parapet_mat_idx)
-    # Recessed roof deck sitting above the parapet floor slightly? Better: make parapet walls around perimeter
-    # Build parapet wall segments cleanly around perimeter so deck sits at wall_top + 0.05
-    extrude_polygon_to_bm(bm, pts, wall_top, wall_top + 0.06, deck_mat_idx)
+    parapet_h = 0.80
+    # Clean recessed roof deck
+    extrude_polygon_to_bm(bm, pts, wall_top, wall_top + 0.08, deck_mat_idx)
 
-    # Rooftop mechanical bulkhead / water tank for aerial realism
+    # Thin perimeter parapet walls along each edge (never buries roof deck)
+    n = len(pts)
+    for i in range(n):
+        p0 = pts[i]
+        p1 = pts[(i + 1) % n]
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        elen = math.hypot(dx, dy)
+        if elen < 0.4:
+            continue
+        ang_e = math.atan2(dy, dx)
+        ux, uy = dx / elen, dy / elen
+        nx, ny = uy, -ux
+        mx = 0.5 * (p0[0] + p1[0]) - nx * 0.04
+        my = 0.5 * (p0[1] + p1[1]) - ny * 0.04
+        add_box_to_bm(bm, mx, my, wall_top + parapet_h * 0.5, elen + 0.22, 0.26, parapet_h, ang_e, parapet_mat_idx)
+
+    # Rooftop mechanical bulkhead / water tank strictly inside polygon
     if detail_level != "lod2":
         ang, cx, cy, w, d = compute_obb_frame(pts)
+        ca, sa = math.cos(ang), math.sin(ang)
+
+        def inside_safe(bx: float, by: float, hw: float, hd: float) -> bool:
+            if not _point_in_poly(bx, by, pts):
+                return False
+            for sx in (-hw - 1.2, hw + 1.2):
+                for sy in (-hd - 1.2, hd + 1.2):
+                    px = bx + sx * ca - sy * sa
+                    py = by + sx * sa + sy * ca
+                    if not _point_in_poly(px, py, pts):
+                        return False
+            return True
+
         if w > 12.0 and d > 6.0:
-            add_box_to_bm(
-                bm,
-                cx + math.cos(ang) * (w * 0.18),
-                cy + math.sin(ang) * (w * 0.18),
-                wall_top + 0.06 + 1.1,
-                min(6.0, w * 0.18),
-                min(4.0, d * 0.35),
-                2.2,
-                ang,
-                prop_mat_idx,
-            )
+            bw = min(6.0, w * 0.18)
+            bd = min(4.0, d * 0.35)
+            mx = cx + ca * (w * 0.18)
+            my = cy + sa * (w * 0.18)
+            if inside_safe(mx, my, bw * 0.5, bd * 0.5):
+                add_box_to_bm(bm, mx, my, wall_top + 0.08 + 1.05, bw, bd, 2.1, ang, prop_mat_idx)
             if detail_level == "lod0":
-                add_box_to_bm(
-                    bm,
-                    cx - math.cos(ang) * (w * 0.22),
-                    cy - math.sin(ang) * (w * 0.22),
-                    wall_top + 0.06 + 0.55,
-                    2.6,
-                    1.8,
-                    1.1,
-                    ang,
-                    prop_mat_idx,
-                )
+                mx2 = cx - ca * (w * 0.22)
+                my2 = cy - sa * (w * 0.22)
+                if inside_safe(mx2, my2, 1.3, 0.9):
+                    add_box_to_bm(bm, mx2, my2, wall_top + 0.08 + 0.55, 2.6, 1.8, 1.1, ang, prop_mat_idx)
 
 
 def add_pitched_bar_roof_into_bm(
@@ -198,8 +370,17 @@ def build_hip_roof_from_poly_into_bm(
     fascia_mat_idx: int,
     detail_level: str = "lod0",
 ) -> None:
-    """Build a hipped pitched roof fitted to the OBB of an L2 rectangular building polygon."""
-    ang, cx, cy, length, width = compute_obb_frame(poly_xy)
+    """Build a hipped pitched roof fitted to rectangular polygons, or stepped roof for concave polygons."""
+    pts = ensure_ccw(poly_xy)
+    ang, cx, cy, length, width = compute_obb_frame(pts)
+    poly_area = _poly_area(pts)
+    obb_area = max(1e-4, length * width)
+    if poly_area / obb_area < 0.86:
+        # Concave/L-shaped footprint: use polygon-conforming swept hipped roof (zero OBB overhang)
+        build_swept_hip_roof_into_bm(
+            bm, pts, eave_z, slope_rad, overhang, roof_mat_idx, trim_mat_idx, fascia_mat_idx, detail_level
+        )
+        return
     ridge_h = max(1.6, min(width * 0.5 * math.tan(slope_rad), 6.5))
     add_pitched_bar_roof_into_bm(
         bm,

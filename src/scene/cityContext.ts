@@ -10,6 +10,7 @@ export interface CityContextResult {
   colliders: ColliderPoly[];
   /** 夜晚亮灯的立面材质 */
   facadeMaterial: THREE.MeshStandardMaterial;
+  setLegacyCityVisible: (id: string, visible: boolean) => void;
 }
 
 /** 校外街区采用本地 OSM 楼体轮廓。缺层数的住宅按相邻小区等高估绘。 */
@@ -39,13 +40,26 @@ export function createCityContext(): CityContextResult {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   };
 
-  const facades: THREE.BufferGeometry[] = [];
-  const roofs: THREE.BufferGeometry[] = [];
-  const podiums: THREE.BufferGeometry[] = [];
+  const westGroup = new THREE.Group();
+  westGroup.name = 'legacy-l3-city-west';
+  const eastGroup = new THREE.Group();
+  eastGroup.name = 'legacy-l3-city-east';
+  group.add(westGroup, eastGroup);
+
+  const facadesW: THREE.BufferGeometry[] = [];
+  const roofsW: THREE.BufferGeometry[] = [];
+  const podiumsW: THREE.BufferGeometry[] = [];
+  const facadesE: THREE.BufferGeometry[] = [];
+  const roofsE: THREE.BufferGeometry[] = [];
+  const podiumsE: THREE.BufferGeometry[] = [];
 
   for(const source of footprints) {
     const poly=source.poly as Poly;
     const [x,z]=polygonCentroid(poly);
+    const isWest = x < 95;
+    const facades = isWest ? facadesW : facadesE;
+    const roofs = isWest ? roofsW : roofsE;
+    const podiums = isWest ? podiumsW : podiumsE;
     const tile=Math.floor(x/130)*89+Math.floor(z/130);
     const rand=makeRng(77031+tile);
     const facadeColor=FACADE_TINTS[Math.floor(rand()*FACADE_TINTS.length)];
@@ -70,10 +84,19 @@ export function createCityContext(): CityContextResult {
     colliders.push({poly,maxY:h+2.25,label:'周边建筑'});
   }
 
-  addMerged(group, facades, facadeMaterial);
-  addMerged(group, roofs, roofMat);
-  addMerged(group, podiums, podiumMat);
-  return { group, facadeMaterial, colliders };
+  addMerged(westGroup, facadesW, facadeMaterial);
+  addMerged(westGroup, roofsW, roofMat);
+  addMerged(westGroup, podiumsW, podiumMat);
+  addMerged(eastGroup, facadesE, facadeMaterial);
+  addMerged(eastGroup, roofsE, roofMat);
+  addMerged(eastGroup, podiumsE, podiumMat);
+
+  const setLegacyCityVisible = (id: string, visible: boolean): void => {
+    if (id === 'l3-city-west') westGroup.visible = visible;
+    else if (id === 'l3-city-east') eastGroup.visible = visible;
+  };
+
+  return { group, facadeMaterial, colliders, setLegacyCityVisible };
 }
 
 function addMerged(group: THREE.Group, list: THREE.BufferGeometry[], material: THREE.Material): void {

@@ -1,0 +1,170 @@
+{
+  "errors": [],
+  "qualityOverview": {
+    "low": {
+      "frameMs": 2,
+      "calls": 272,
+      "triangles": 885472,
+      "bootMs": 2681
+    },
+    "mid": {
+      "frameMs": 2,
+      "calls": 272,
+      "triangles": 1150072,
+      "bootMs": 3723
+    },
+    "high": {
+      "frameMs": 2,
+      "calls": 293,
+      "triangles": 2259740,
+      "bootMs": 4373
+    }
+  },
+  "views": [
+    {
+      "file": "web-01-overview.png",
+      "quality": "high",
+      "view": [
+        -10,
+        710,
+        685,
+        -10,
+        20
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 293,
+        "triangles": 2259740,
+        "bootMs": 4373
+      },
+      "pngBytes": 1065650
+    },
+    {
+      "file": "web-02-gate-west.png",
+      "quality": "high",
+      "view": [
+        102,
+        16,
+        -34,
+        70,
+        -39
+      ],
+      "stats": {
+        "frameMs": 1,
+        "calls": 173,
+        "triangles": 2098629,
+        "bootMs": 4373
+      },
+      "pngBytes": 985458
+    },
+    {
+      "file": "web-03-gate-east-central.png",
+      "quality": "high",
+      "view": [
+        22,
+        118,
+        88,
+        122,
+        -42
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 193,
+        "triangles": 2408310,
+        "bootMs": 4373
+      },
+      "pngBytes": 1480147
+    },
+    {
+      "file": "web-04-west-academic.png",
+      "quality": "high",
+      "view": [
+        -112,
+        30,
+        38,
+        -155,
+        -35
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 132,
+        "triangles": 2385347,
+        "bootMs": 4373
+      },
+      "pngBytes": 905877
+    },
+    {
+      "file": "web-05-west-dorms.png",
+      "quality": "high",
+      "view": [
+        -230,
+        48,
+        225,
+        -300,
+        145
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 112,
+        "triangles": 2590238,
+        "bootMs": 4373
+      },
+      "pngBytes": 1003014
+    },
+    {
+      "file": "web-06-east-core.png",
+      "quality": "high",
+      "view": [
+        85,
+        185,
+        220,
+        235,
+        10
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 218,
+        "triangles": 2388575,
+        "bootMs": 4373
+      },
+      "pngBytes": 1384262
+    },
+    {
+      "file": "web-07-lake-wenyuan.png",
+      "quality": "high",
+      "view": [
+        300,
+        46,
+        78,
+        300,
+        -14
+      ],
+      "stats": {
+        "frameMs": 1,
+        "calls": 140,
+        "triangles": 2485578,
+        "bootMs": 4373
+      },
+      "pngBytes": 1101899
+    },
+    {
+      "file": "web-08-night-full.png",
+      "quality": "mid",
+      "time": "night",
+      "view": [
+        60,
+        38,
+        10,
+        100,
+        -46
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 149,
+        "triangles": 1718408,
+        "bootMs": 4127
+      },
+      "pngBytes": 1025792
+    }
+  ]
+}

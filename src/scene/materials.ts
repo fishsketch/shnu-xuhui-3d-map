@@ -130,30 +130,44 @@ const clamp255 = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
 // 地面类
 // ---------------------------------------------------------------------------
 
-/** 校园草坪：两个倍频的值噪声叠加细碎草叶噪点，色彩比纯绿更沉稳 */
+/** 校园草坪：两个倍频的值噪声叠加细碎草叶噪点，呈现明快饱满的 2.5D 校园绿地 */
 export function createGrassMaterial(): THREE.MeshStandardMaterial {
   const size = 512;
   const [canvas, ctx] = makeCanvas(size, size);
+  const [bumpCanvas, bctx] = makeCanvas(size, size);
   const low = makeTileableNoise(size, 4, 11);
   const mid = makeTileableNoise(size, 13, 23);
   const fine = makeTileableNoise(size, 96, 37);
   const img = ctx.createImageData(size, size);
-  const dark = [72, 117, 71];
-  const light = [141, 167, 99];
+  const bimg = bctx.createImageData(size, size);
+  const dark = [44, 106, 40];
+  const light = [104, 160, 56];
+  const sunPatch = [124, 170, 62];
   for (let i = 0; i < size * size; i++) {
     const n = low[i] * 0.5 + mid[i] * 0.3 + fine[i] * 0.2;
+    const warmMix = Math.max(0, (low[i] - 0.58) / 0.42) * 0.45;
     const d = fine[i] > 0.82 ? 1 : fine[i] < 0.16 ? -1 : 0;
     for (let c = 0; c < 3; c++) {
-      const v = dark[c] + (light[c] - dark[c]) * n + d * 16;
+      const base = dark[c] + (light[c] - dark[c]) * n;
+      const v = base * (1 - warmMix) + sunPatch[c] * warmMix + d * 18;
       img.data[i * 4 + c] = clamp255(v);
     }
     img.data[i * 4 + 3] = 255;
+    const bv = clamp255(100 + fine[i] * 110 + d * 24);
+    bimg.data[i * 4] = bv;
+    bimg.data[i * 4 + 1] = bv;
+    bimg.data[i * 4 + 2] = bv;
+    bimg.data[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
+  bctx.putImageData(bimg, 0, 0);
   const map = toTexture(canvas, { repeat: [1 / 26, 1 / 26] });
+  const bumpMap = toTexture(bumpCanvas, { color: false, repeat: [1 / 26, 1 / 26] });
   return new THREE.MeshStandardMaterial({
     map,
-    roughness: 0.96,
+    bumpMap,
+    bumpScale: 0.035,
+    roughness: 0.94,
     metalness: 0,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -206,14 +220,23 @@ export type AsphaltKind = 'main' | 'city' | 'arterial' | 'plain';
  * 沥青路面。贴图横向铺满整条路宽，纵向一个 tileLength 米。
  * main / city：白色虚线中线 + 实线边线；arterial：双黄线 + 车道虚线；plain：无标线。
  */
-export function createAsphaltMaterial(kind: AsphaltKind, roadWidth: number, tileLength = 12): THREE.MeshStandardMaterial {
+export function createAsphaltMaterial(
+  kind: AsphaltKind,
+  roadWidth: number,
+  tileLength = 12,
+  baseHexOverride?: string
+): THREE.MeshStandardMaterial {
   const pxPerM = 36;
   const W = Math.round(roadWidth * pxPerM);
   const H = Math.round(tileLength * pxPerM);
   const [canvas, ctx] = makeCanvas(W, H);
   const [bumpCanvas, bctx] = makeCanvas(W, H);
   const rand = seededRandom(17 + kind.length * 7);
-  ctx.fillStyle = '#5d6167';
+  const isCity = kind === 'city' || kind === 'arterial';
+  const defaultHex = isCity ? '#383d44' : kind === 'main' ? '#40454d' : '#474c54';
+  const baseHex = baseHexOverride ?? defaultHex;
+  const grainMin = baseHex === '#383d44' ? 48 : baseHex === '#40454d' ? 54 : 62;
+  ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, W, H);
   bctx.fillStyle = '#808080';
   bctx.fillRect(0, 0, W, H);
@@ -221,8 +244,8 @@ export function createAsphaltMaterial(kind: AsphaltKind, roadWidth: number, tile
   for (let i = 0; i < W * H * 0.22; i++) {
     const x = rand() * W;
     const y = rand() * H;
-    const v = 78 + rand() * 46;
-    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.25 + rand() * 0.35})`;
+    const v = grainMin + rand() * 40;
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},${0.24 + rand() * 0.34})`;
     ctx.fillRect(x, y, 1 + rand() * 1.6, 1 + rand() * 1.6);
     bctx.fillStyle = rand() > 0.5 ? 'rgba(180,180,180,0.5)' : 'rgba(70,70,70,0.5)';
     bctx.fillRect(x, y, 1.4, 1.4);
@@ -230,17 +253,17 @@ export function createAsphaltMaterial(kind: AsphaltKind, roadWidth: number, tile
   // 车辙处略微压暗
   const track = (u: number) => {
     const g = ctx.createLinearGradient((u - 0.08) * W, 0, (u + 0.08) * W, 0);
-    g.addColorStop(0, 'rgba(20,22,25,0)');
-    g.addColorStop(0.5, 'rgba(20,22,25,0.16)');
-    g.addColorStop(1, 'rgba(20,22,25,0)');
+    g.addColorStop(0, 'rgba(16,18,22,0)');
+    g.addColorStop(0.5, 'rgba(16,18,22,0.18)');
+    g.addColorStop(1, 'rgba(16,18,22,0)');
     ctx.fillStyle = g;
     ctx.fillRect((u - 0.08) * W, 0, 0.16 * W, H);
   };
   track(0.3);
   track(0.7);
   const lineW = (m: number) => (m / roadWidth) * W;
-  const white = 'rgba(236,236,232,0.9)';
-  const yellow = 'rgba(232,190,64,0.92)';
+  const white = 'rgba(246,246,242,0.95)';
+  const yellow = 'rgba(242,192,46,0.96)';
   const solid = (u: number, m: number, color: string) => {
     ctx.fillStyle = color;
     ctx.fillRect(u * W - lineW(m) * 0.5, 0, lineW(m), H);
@@ -266,18 +289,19 @@ export function createAsphaltMaterial(kind: AsphaltKind, roadWidth: number, tile
     map: toTexture(canvas),
     bumpMap: toTexture(bumpCanvas, { color: false }),
     bumpScale: 0.05,
-    roughness: 0.86,
+    roughness: 0.85,
     metalness: 0.02,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -LAYER.asphalt,
   });
-  return registerWettable(mat, 0.86);
+  return registerWettable(mat, 0.85);
 }
 
-/** 路口 / 道路尽端的素沥青圆面：与路面同一种骨料贴图（不画标线），贴图周期 6 米与圆面 UV 一致 */
-export function createJunctionMaterial(_kind: AsphaltKind): THREE.MeshStandardMaterial {
-  const mat = createAsphaltMaterial('plain', 6, 6);
+/** 路口 / 道路尽端的素沥青圆面：与对应道路沥青同色调，贴图周期 6 米与圆面 UV 一致 */
+export function createJunctionMaterial(kind: AsphaltKind): THREE.MeshStandardMaterial {
+  const baseHex = kind === 'city' || kind === 'arterial' ? '#383d44' : kind === 'main' ? '#40454d' : '#474c54';
+  const mat = createAsphaltMaterial('plain', 6, 6, baseHex);
   mat.polygonOffsetUnits = -LAYER.junction;
   return mat;
 }
@@ -301,7 +325,8 @@ export function createSidewalkMaterial(kind: 'campus' | 'city' | 'footway', widt
   const [canvas, ctx] = makeCanvas(W, H);
   const [bump, bctx] = makeCanvas(W, H);
   const rand = seededRandom(kind === 'city' ? 41 : kind === 'campus' ? 43 : 47);
-  ctx.fillStyle = '#c3bfb5';
+  const [br, bg, bb] = kind === 'footway' ? [194, 188, 175] : [197, 193, 183];
+  ctx.fillStyle = `rgb(${br},${bg},${bb})`;
   ctx.fillRect(0, 0, W, H);
   bctx.fillStyle = '#c8c8c8';
   bctx.fillRect(0, 0, W, H);
@@ -312,12 +337,12 @@ export function createSidewalkMaterial(kind: 'campus' | 'city' | 'footway', widt
     const offset = (r % 2) * 0.25;
     for (let x = -0.5 + offset; x < width / 0.5; x += 1) {
       const shade = (rand() - 0.5) * 16;
-      ctx.fillStyle = `rgb(${clamp255(197 + shade)},${clamp255(193 + shade)},${clamp255(183 + shade)})`;
+      ctx.fillStyle = `rgb(${clamp255(br + shade)},${clamp255(bg + shade)},${clamp255(bb + shade)})`;
       ctx.fillRect(x * cellH + 1, r * cellH + 1, cellH - 2, cellH - 2);
     }
   }
   // 砖缝
-  ctx.strokeStyle = 'rgba(112,108,100,0.55)';
+  ctx.strokeStyle = kind === 'footway' ? 'rgba(98,92,82,0.62)' : 'rgba(112,108,100,0.55)';
   ctx.lineWidth = 2;
   bctx.strokeStyle = '#707070';
   bctx.lineWidth = 2;
@@ -331,13 +356,13 @@ export function createSidewalkMaterial(kind: 'campus' | 'city' | 'footway', widt
     // 盲道
     const cx = W / 2;
     const sw = 0.32 * pxPerM;
-    ctx.fillStyle = '#d6ad3a';
+    ctx.fillStyle = '#e2b42e';
     ctx.fillRect(cx - sw / 2, 0, sw, H);
     ctx.fillStyle = 'rgba(120,90,20,0.5)';
     for (let y = 6; y < H; y += 16) ctx.fillRect(cx - 2, y, 4, 9);
   } else {
     // 两侧深色镶边
-    ctx.fillStyle = 'rgba(150,96,82,0.55)';
+    ctx.fillStyle = kind === 'footway' ? 'rgba(162,102,82,0.68)' : 'rgba(150,96,82,0.55)';
     ctx.fillRect(0, 0, 0.14 * pxPerM, H);
     ctx.fillRect(W - 0.14 * pxPerM, 0, 0.14 * pxPerM, H);
   }
@@ -362,19 +387,19 @@ export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'apron
   const [bump, bctx] = makeCanvas(size, size);
   const rand = seededRandom(kind.length * 31 + 7);
   if (kind === 'brick-paver') {
-    ctx.fillStyle = '#9c5a4b';
+    ctx.fillStyle = '#9e4c3b';
     ctx.fillRect(0, 0, size, size);
     const bw = 0.4 * pxPerM;
     const bh = 0.2 * pxPerM;
     for (let y = 0, row = 0; y < size; y += bh, row++) {
       for (let x = -bw / 2 + (row % 2) * (bw / 2); x < size; x += bw) {
         const s = (rand() - 0.5) * 30;
-        ctx.fillStyle = `rgb(${clamp255(172 + s)},${clamp255(98 + s * 0.6)},${clamp255(82 + s * 0.5)})`;
+        ctx.fillStyle = `rgb(${clamp255(176 + s)},${clamp255(92 + s * 0.6)},${clamp255(74 + s * 0.5)})`;
         ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2);
       }
     }
   } else {
-    const base = kind === 'walkway' ? [206, 200, 188] : kind === 'apron' ? [199, 195, 186] : [204, 201, 194];
+    const base = kind === 'walkway' ? [208, 202, 190] : kind === 'apron' ? [204, 200, 192] : [214, 210, 202];
     ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
     ctx.fillRect(0, 0, size, size);
     const n = 4;
@@ -405,11 +430,22 @@ export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'apron
   return registerWettable(mat, 0.84);
 }
 
-/** 路面标线漆（斑马线、停止线等） */
+/** 路面标线漆（斑马线、停止线、导向箭头等） */
 export function createPaintMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
-    color: 0xf1f1ec,
-    roughness: 0.62,
+    color: 0xf7f7f3,
+    roughness: 0.56,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.marking,
+  });
+}
+
+/** 路面黄色标线漆（中央隔离带边缘黄线） */
+export function createYellowPaintMaterial(): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: 0xf2be2e,
+    roughness: 0.58,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -LAYER.marking,
@@ -420,32 +456,46 @@ export function createPaintMaterial(): THREE.MeshStandardMaterial {
 // 水岸与围护
 // ---------------------------------------------------------------------------
 
-/** 河道 / 湖岸的石砌驳岸墙 */
+/** 河道 / 湖岸的石砌驳岸墙：错缝花岗岩块石 + 灰缝凹凸 + 底部水渍 */
 export function createQuayStoneMaterial(): THREE.MeshStandardMaterial {
-  const size = 256;
+  const size = 512;
   const [canvas, ctx] = makeCanvas(size, size);
+  const [bump, bctx] = makeCanvas(size, size);
   const rand = seededRandom(61);
-  ctx.fillStyle = '#8f8a80';
+  ctx.fillStyle = '#757168';
   ctx.fillRect(0, 0, size, size);
-  // 块石砌筑：错缝
-  const bh = 42;
-  const bw = 86;
+  bctx.fillStyle = '#505050';
+  bctx.fillRect(0, 0, size, size);
+  const bh = 64;
+  const bw = 128;
   for (let y = 0, row = 0; y < size; y += bh, row++) {
     for (let x = -bw / 2 + (row % 2) * (bw / 2); x < size; x += bw) {
-      const s = (rand() - 0.5) * 26;
-      ctx.fillStyle = `rgb(${clamp255(150 + s)},${clamp255(145 + s)},${clamp255(134 + s)})`;
-      ctx.fillRect(x + 2, y + 2, bw - 4, bh - 4);
+      const s = (rand() - 0.5) * 32;
+      ctx.fillStyle = `rgb(${clamp255(166 + s)},${clamp255(162 + s)},${clamp255(152 + s)})`;
+      ctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
+      const bv = clamp255(180 + s * 1.4);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.fillRect(x + 3, y + 3, bw - 6, bh - 6);
     }
   }
-  // 水线附近的暗色水渍
-  const g = ctx.createLinearGradient(0, 0, 0, size);
-  g.addColorStop(0, 'rgba(40,52,46,0)');
-  g.addColorStop(1, 'rgba(40,52,46,0.45)');
+  for (let i = 0; i < 3200; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(40,40,36,0.08)';
+    ctx.fillRect(rand() * size, rand() * size, 2, 2);
+  }
+  const g = ctx.createLinearGradient(0, size * 0.68, 0, size);
+  g.addColorStop(0, 'rgba(22,52,58,0)');
+  g.addColorStop(1, 'rgba(22,52,58,0.48)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   return registerWettable(
-    new THREE.MeshStandardMaterial({ map: toTexture(canvas, { repeat: [1 / 4, 1 / 2] }), roughness: 0.9, side: THREE.DoubleSide }),
-    0.9
+    new THREE.MeshStandardMaterial({
+      map: toTexture(canvas, { repeat: [1 / 4, 1 / 2] }),
+      bumpMap: toTexture(bump, { color: false, repeat: [1 / 4, 1 / 2] }),
+      bumpScale: 0.06,
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+    }),
+    0.88
   );
 }
 
@@ -564,7 +614,7 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float cosTheta = clamp(dot(n,viewDir),0.,1.);
         float fresnel = .02+.98*pow(1.-cosTheta,5.);
-        vec3 base = mix(uDeepColor, uShallowColor, .23+.27*a.b+.1*b.b);
+        vec3 base = mix(uDeepColor, uShallowColor, .28+.34*a.b+.14*b.b);
         vec3 reflected = reflect(-viewDir, n);
         vec3 sky = mix(uSkyLow, uSkyHigh, pow(clamp(reflected.y, 0.0, 1.0), 0.6));
         vec3 col = mix(base, sky, .09+.83*fresnel);
@@ -1098,4 +1148,106 @@ export function createLightPoolTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+// ---------------------------------------------------------------------------
+// 植被材质（叶片团簇 / 树皮 / 地面投影）
+// ---------------------------------------------------------------------------
+
+/** 无缝平铺叶片团簇贴图与凹凸图，与实例色和顶点 AO 相乘呈现柔和茂密树冠 */
+export function createFoliageMaterial(): THREE.MeshStandardMaterial {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const [bump, bctx] = makeCanvas(size, size);
+  const rand = seededRandom(307);
+  ctx.fillStyle = '#6c7862';
+  ctx.fillRect(0, 0, size, size);
+  bctx.fillStyle = '#484848';
+  bctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 1800; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const shade = rand();
+    const r = Math.round(142 + shade * 100);
+    const g = Math.round(156 + shade * 91);
+    const b = Math.round(128 + shade * 100);
+    const bv = Math.round(115 + shade * 125);
+    const rot = rand() * Math.PI * 2;
+    const spray = 3 + Math.floor(rand() * 3);
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+    for (let dx = -size; dx <= size; dx += size) {
+      for (let dy = -size; dy <= size; dy += size) {
+        const px = cx + dx;
+        const py = cy + dy;
+        if (px < -24 || px > size + 24 || py < -24 || py > size + 24) continue;
+        for (let k = 0; k < spray; k++) {
+          const a = rot + (k - spray * 0.5) * 0.55;
+          const dist = 3 + (k % 2) * 4;
+          const lx = px + Math.cos(a) * dist;
+          const ly = py + Math.sin(a) * dist;
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 6.2, 3.6, a, 0, Math.PI * 2);
+          ctx.fill();
+          bctx.beginPath();
+          bctx.ellipse(lx, ly, 6.2, 3.6, a, 0, Math.PI * 2);
+          bctx.fill();
+        }
+      }
+    }
+  }
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: toTexture(canvas, { repeat: [3, 2] }),
+    bumpMap: toTexture(bump, { color: false, repeat: [3, 2] }),
+    bumpScale: 0.14,
+    vertexColors: true,
+    roughness: 0.82,
+    metalness: 0,
+    flatShading: false,
+  });
+}
+
+/** 无缝垂直斑驳树皮贴图（中性明度，与刷白/褐色顶点色相乘） */
+export function createBarkMaterial(): THREE.MeshStandardMaterial {
+  const size = 256;
+  const [canvas, ctx] = makeCanvas(size, size);
+  const rand = seededRandom(419);
+  ctx.fillStyle = '#b8b2a8';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const w = 2 + rand() * 5;
+    const h = 14 + rand() * 34;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(65,54,44,0.28)' : 'rgba(235,228,216,0.24)';
+    ctx.fillRect(x, y, w, h);
+    if (y + h > size) ctx.fillRect(x, y - size, w, h);
+  }
+  return new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: toTexture(canvas, { repeat: [2, 2] }),
+    vertexColors: true,
+    roughness: 0.94,
+  });
+}
+
+/** 树冠地面柔和接触阴影贴图 */
+export function createTreeShadowMaterial(): THREE.MeshBasicMaterial {
+  const [canvas, ctx] = makeCanvas(128, 128);
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+  g.addColorStop(0, 'rgba(18,32,16,0.34)');
+  g.addColorStop(0.55, 'rgba(18,32,16,0.16)');
+  g.addColorStop(1, 'rgba(18,32,16,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return new THREE.MeshBasicMaterial({
+    map: toTexture(canvas, { clamp: true }),
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -LAYER.aoRing,
+  });
 }

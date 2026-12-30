@@ -61,10 +61,13 @@ def build_xiafei(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material],
     bm.loops.layers.uv.verify()
 
     # Exact local coords relative to center [215.34, 101.48] (+X East, +Y North):
-    # East main block: x in [-11.6, +45.8], y in [-21.0, +28.5]
-    east_poly = ensure_ccw([(-11.6, -21.0), (45.8, -21.0), (45.8, 28.5), (-11.6, 28.5)])
-    # West travertine colonnaded wing: x in [-47.7, -11.6], y in [-14.2, +7.3]
-    west_poly = ensure_ccw([(-47.7, -14.2), (-11.6, -14.2), (-11.6, 7.3), (-47.7, 7.3)])
+    # East main block (exact stepped south footprint, no overhang over west-south recess):
+    east_poly = ensure_ccw([
+        (-11.73, -14.53), (13.58, -14.79), (13.51, -20.92),
+        (45.43, -21.25), (45.97, 28.06), (-11.50, 28.68),
+    ])
+    # West travertine colonnaded wing:
+    west_poly = ensure_ccw([(-47.73, -14.14), (-11.73, -14.53), (-11.73, 6.97), (-47.50, 7.35)])
 
     # 1. Plinth under combined footprint
     pts = ensure_ccw(poly_xy)
@@ -73,11 +76,11 @@ def build_xiafei(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material],
     # 2. East Main Terracotta Theater & Arts Block
     extrude_polygon_to_bm(bm, east_poly, plinth_h, east_h, mats["wall"])
     fh_e = (east_h - plinth_h) / eb["levels"]
-    for i in range(4):
+    for i in range(len(east_poly)):
         add_wall_bay_detail(
             bm,
             east_poly[i],
-            east_poly[(i + 1) % 4],
+            east_poly[(i + 1) % len(east_poly)],
             plinth_h,
             eb["levels"],
             fh_e,
@@ -90,28 +93,28 @@ def build_xiafei(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material],
     build_flat_roof_into_bm(bm, east_poly, east_h, mats["wall"], mats["roof_flat"], mats["travertine"], detail_level)
 
     # Theater fly-tower (central-north roof mass)
-    add_box_to_bm(bm, 14.0, 10.0, east_h + (fly_h - east_h) * 0.5, 22.0, 18.0, fly_h - east_h, 0.0, mats["wall"])
-    add_box_to_bm(bm, 14.0, 10.0, fly_h + 0.2, 22.6, 18.6, 0.4, 0.0, mats["trim"])
+    add_box_to_bm(bm, 16.0, 10.0, east_h + (fly_h - east_h) * 0.5, 22.0, 18.0, fly_h - east_h, 0.0, mats["wall"])
+    add_box_to_bm(bm, 16.0, 10.0, fly_h + 0.2, 22.6, 18.6, 0.4, 0.0, mats["trim"])
 
     # Signature East Cantilevered Frame Box (东侧悬挑框体, matching photo 73946)
     add_box_to_bm(bm, 46.8, 3.5, 13.5, 3.2, 24.0, 13.5, 0.0, mats["wall"])
     add_box_to_bm(bm, 48.2, 3.5, 13.5, 0.6, 20.0, 9.8, 0.0, mats["glass"])
 
-    # South Entrance Portal & Double-Height Glass Lobby
-    add_box_to_bm(bm, 12.0, -23.5, 9.8, 22.0, 5.2, 2.2, 0.0, mats["wall"])
-    add_box_to_bm(bm, 12.0, -22.2, 4.4, 18.5, 2.6, 7.6, 0.0, mats["glass"])
+    # South Entrance Portal & Double-Height Glass Lobby (flush on true south-east main theater wall at x=29.2, y=-21.1)
+    add_box_to_bm(bm, 29.2, -23.5, 9.8, 22.0, 5.2, 2.2, 0.0, mats["wall"])
+    add_box_to_bm(bm, 29.2, -22.2, 4.4, 18.5, 2.6, 7.6, 0.0, mats["glass"])
     if detail_level != "lod2":
-        _add_sign_plane(bm, 12.0, -26.15, 9.8, 9.6, 1.7, mats["sign"])
+        _add_sign_plane(bm, 29.2, -26.15, 9.8, 9.6, 1.7, mats["sign"])
 
     # 3. West Travertine Colonnaded Wing
     extrude_polygon_to_bm(bm, west_poly, plinth_h, west_h, mats["travertine"])
     # Recessed dark lobby behind front colonnade piers
-    add_box_to_bm(bm, -29.6, -14.25, 4.5, 31.0, 0.12, 7.5, 0.0, mats["glass"])
+    add_box_to_bm(bm, -29.6, -14.36, 4.5, 31.0, 0.12, 7.5, 0.0, mats["glass"])
     if detail_level != "lod2":
         for px in (-44.0, -37.0, -30.0, -23.0, -16.0):
-            add_box_to_bm(bm, px, -14.4, 6.2, 1.1, 1.1, 11.2, 0.0, mats["travertine"])
-    add_box_to_bm(bm, -29.6, -3.45, west_h + 0.28, 36.6, 22.0, 0.56, 0.0, mats["trim"])
-    add_box_to_bm(bm, -29.6, -3.45, west_h + 0.04, 34.8, 20.2, 0.08, 0.0, mats["roof_flat"])
+            add_box_to_bm(bm, px, -14.52, 6.2, 1.1, 1.1, 11.2, 0.0, mats["travertine"])
+    add_box_to_bm(bm, -29.6, -3.55, west_h + 0.28, 36.2, 21.8, 0.56, 0.0, mats["trim"])
+    add_box_to_bm(bm, -29.6, -3.55, west_h + 0.04, 34.4, 20.0, 0.08, 0.0, mats["roof_flat"])
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"xiafei-theater_{detail_level}")

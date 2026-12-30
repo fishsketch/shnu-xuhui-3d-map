@@ -50,11 +50,12 @@ const debug: {
   frame?: () => void;
   orbit?: OrbitCameraController;
   glbReady?: Promise<void>;
+  vegetation?: EnvironmentResult['vegetationSpots'];
 } = {};
 declare global {
   interface Window {
     __campusStats?: typeof stats;
-    __campusDebug?: { scene?: THREE.Scene; camera?: THREE.Camera; renderer?: THREE.WebGLRenderer; sun?: THREE.DirectionalLight; THREE?: typeof THREE; frame?: () => void; orbit?: OrbitCameraController; glbReady?: Promise<void> };
+    __campusDebug?: { scene?: THREE.Scene; camera?: THREE.Camera; renderer?: THREE.WebGLRenderer; sun?: THREE.DirectionalLight; THREE?: typeof THREE; frame?: () => void; orbit?: OrbitCameraController; glbReady?: Promise<void>; vegetation?: EnvironmentResult['vegetationSpots'] };
   }
 }
 window.__campusStats = stats;
@@ -161,6 +162,7 @@ async function boot(): Promise<void> {
   debug.renderer = renderer;
   debug.sun = sunLight;
   debug.THREE = THREE;
+  debug.vegetation = environment.vegetationSpots;
 
   const avatar = new StudentAvatar();
   avatar.group.visible = false;
@@ -177,6 +179,8 @@ async function boot(): Promise<void> {
     quality: qualityLevel,
     onBuildingReady: (id) => {
       if (id === 'xuesi-pavilion') terrain.setLegacyPavilionVisible(false);
+      else if (id === 'gate-west' || id === 'gate-east') terrain.setLegacyGateVisible(id, false);
+      else if (id === 'l3-city-west' || id === 'l3-city-east') terrain.setLegacyCityVisible(id, false);
       else built.setLegacyVisible(id, false);
     },
     nightEmissive,

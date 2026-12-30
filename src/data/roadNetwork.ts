@@ -202,19 +202,38 @@ export function getRoadNetwork(): RoadNetwork {
     }
   }
 
-  // 城市道路之间的路口（两幅路、立交）合并范围更大，用一个大的沥青面盖住所有接缝
-  const junctions: Junction[] = [];
+  // 城市道路之间的路口（两幅路、立交）合并范围更大，用一个沥青面盖住接缝；
+  // 仅合并真正的交叉口（至少一端 >= 2 条道路），避免把平行双幅路尽头硬拼成超大圆盘，并以质心重算半径。
+  type MergedJ = Junction & { pts: Array<{ x: number; z: number; half: number }> };
+  const merged: MergedJ[] = [];
   for (const j of raw) {
     const cityOnly = j.ids.every((id) => byId.get(id)?.def.zone === 'city');
     const mergeRadius = cityOnly ? 10 : 0.25;
-    const near = junctions.find((o) => Math.hypot(o.x - j.x, o.z - j.z) <= mergeRadius && o.roadIds.every((id) => byId.get(id)?.def.zone === 'city') === cityOnly);
+    const near = merged.find((o) => {
+      if (o.roadIds.every((id) => byId.get(id)?.def.zone === 'city') !== cityOnly) return false;
+      if (cityOnly && o.roadIds.length < 2 && j.ids.length < 2) return false;
+      return Math.hypot(o.x - j.x, o.z - j.z) <= mergeRadius;
+    });
     if (near) {
       near.roadIds = [...new Set([...near.roadIds, ...j.ids])];
-      near.radius = Math.max(near.radius, j.width * 0.5 + 0.04, Math.hypot(near.x - j.x, near.z - j.z) + j.width * 0.5 + 0.04);
+      near.pts.push({ x: j.x, z: j.z, half: j.width * 0.5 + 0.04 });
+      const cx = near.pts.reduce((s, p) => s + p.x, 0) / near.pts.length;
+      const cz = near.pts.reduce((s, p) => s + p.z, 0) / near.pts.length;
+      near.x = cx;
+      near.z = cz;
+      const rFromCentroid = near.pts.reduce((m, p) => Math.max(m, Math.hypot(cx - p.x, cz - p.z) + p.half), 0);
+      near.radius = Math.min(10.5, rFromCentroid);
     } else {
-      junctions.push({ x: j.x, z: j.z, radius: j.width * 0.5 + 0.04, roadIds: [...j.ids] });
+      merged.push({
+        x: j.x,
+        z: j.z,
+        radius: j.width * 0.5 + 0.04,
+        roadIds: [...j.ids],
+        pts: [{ x: j.x, z: j.z, half: j.width * 0.5 + 0.04 }],
+      });
     }
   }
+  const junctions: Junction[] = merged.map(({ x, z, radius, roadIds }) => ({ x, z, radius, roadIds }));
 
   // 路口只覆盖实际路幅。锐角相接时扩大圆盘会把附近的楼角、河岸铺成沥青。
   const onAsphalt = (x: number, z: number, margin = 0, exclude = '') =>

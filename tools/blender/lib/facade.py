@@ -34,17 +34,23 @@ def add_box_to_bm(
     mat_index: int = 0,
 ) -> None:
     """Add an oriented box centered at (cx, cy, cz) with full dimensions (sx, sy, sz)."""
-    res = bmesh.ops.create_cube(bm, size=1.0)
-    verts = res["verts"]
-    mat_scale = Matrix.Diagonal((sx, sy, sz, 1.0))
-    mat_rot = Matrix.Rotation(rot_z, 4, "Z")
-    mat_trans = Matrix.Translation((cx, cy, cz))
-    xf = mat_trans @ mat_rot @ mat_scale
-    bmesh.ops.transform(bm, matrix=xf, verts=verts)
-    vert_set = set(verts)
-    for f in bm.faces:
-        if all(v in vert_set for v in f.verts):
-            f.material_index = mat_index
+    hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
+    ca, sa = math.cos(rot_z), math.sin(rot_z)
+    corners = (
+        (-hx, -hy, -hz), (hx, -hy, -hz), (hx, hy, -hz), (-hx, hy, -hz),
+        (-hx, -hy, hz), (hx, -hy, hz), (hx, hy, hz), (-hx, hy, hz),
+    )
+    vs = [bm.verts.new((cx + x * ca - y * sa, cy + x * sa + y * ca, cz + z)) for x, y, z in corners]
+    for quad in (
+        (vs[3], vs[2], vs[1], vs[0]),
+        (vs[4], vs[5], vs[6], vs[7]),
+        (vs[0], vs[1], vs[5], vs[4]),
+        (vs[1], vs[2], vs[6], vs[5]),
+        (vs[2], vs[3], vs[7], vs[6]),
+        (vs[3], vs[0], vs[4], vs[7]),
+    ):
+        f = bm.faces.new(quad)
+        f.material_index = mat_index
 
 
 def extrude_polygon_to_bm(

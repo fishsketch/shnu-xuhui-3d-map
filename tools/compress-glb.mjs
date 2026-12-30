@@ -10,6 +10,10 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const buildingsDir = path.join(rootDir, 'public', 'assets', 'buildings');
 const noCompress = process.argv.includes('--no-compress');
 const pilotOnly = process.argv.includes('--pilot');
+const onlyArgIdx = process.argv.indexOf('--only');
+const onlyPrefixes = onlyArgIdx >= 0 && process.argv[onlyArgIdx + 1]
+  ? process.argv[onlyArgIdx + 1].split(',').map((s) => s.trim()).filter(Boolean)
+  : null;
 
 async function main() {
   if (!fs.existsSync(buildingsDir)) {
@@ -35,6 +39,8 @@ async function main() {
 
   if (pilotOnly) {
     files = files.filter((f) => f.startsWith('yijiao.') || f.startsWith('archive.'));
+  } else if (onlyPrefixes && onlyPrefixes.length > 0) {
+    files = files.filter((f) => onlyPrefixes.some((p) => f.startsWith(p + '.')));
   }
 
   if (noCompress) {

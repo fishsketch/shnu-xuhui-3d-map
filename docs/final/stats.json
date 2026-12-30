@@ -1,0 +1,239 @@
+{
+  "errors": [],
+  "qualityOverview": {
+    "low": {
+      "frameMs": 2,
+      "calls": 356,
+      "triangles": 939596,
+      "bootMs": 2701
+    },
+    "mid": {
+      "frameMs": 3,
+      "calls": 356,
+      "triangles": 1204196,
+      "bootMs": 3822
+    },
+    "high": {
+      "frameMs": 3,
+      "calls": 379,
+      "triangles": 2277342,
+      "bootMs": 4523
+    }
+  },
+  "assets": {
+    "buildingsMB": 41.46,
+    "texturesMB": 0.13,
+    "totalMB": 41.59
+  },
+  "views": [
+    {
+      "file": "web-01-overview-day.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        -10,
+        710,
+        685,
+        -10,
+        20
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 379,
+        "triangles": 2277342,
+        "bootMs": 4523
+      },
+      "pngBytes": 1103785
+    },
+    {
+      "file": "web-02-gate-west.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        102,
+        16,
+        -34,
+        70,
+        -39
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 223,
+        "triangles": 2092889,
+        "bootMs": 4523
+      },
+      "pngBytes": 1051768
+    },
+    {
+      "file": "web-03-gate-east-central.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        22,
+        118,
+        88,
+        122,
+        -42
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 239,
+        "triangles": 2342340,
+        "bootMs": 4523
+      },
+      "pngBytes": 1510785
+    },
+    {
+      "file": "web-04-east-lake-halls.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        225,
+        115,
+        78,
+        305,
+        -52
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 170,
+        "triangles": 2176480,
+        "bootMs": 4523
+      },
+      "pngBytes": 1313771
+    },
+    {
+      "file": "web-05-east-south.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        305,
+        125,
+        225,
+        315,
+        45
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 227,
+        "triangles": 2233923,
+        "bootMs": 4523
+      },
+      "pngBytes": 1258529
+    },
+    {
+      "file": "web-06-west-core.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        -145,
+        125,
+        -45,
+        -155,
+        -145
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 143,
+        "triangles": 2354715,
+        "bootMs": 4523
+      },
+      "pngBytes": 1183162
+    },
+    {
+      "file": "web-07-west-lib-living.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        -235,
+        115,
+        185,
+        -335,
+        35
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 152,
+        "triangles": 2388423,
+        "bootMs": 4523
+      },
+      "pngBytes": 1304993
+    },
+    {
+      "file": "web-08-roam-street.png",
+      "quality": "high",
+      "time": "day",
+      "view": [
+        102,
+        8.5,
+        -22,
+        65,
+        -40
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 229,
+        "triangles": 2370022,
+        "bootMs": 4523
+      },
+      "pngBytes": 933494
+    },
+    {
+      "file": "web-09-sunset.png",
+      "quality": "mid",
+      "time": "sunset",
+      "view": [
+        22.0,
+        118.0,
+        88.0,
+        122.0,
+        -42.0
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 238,
+        "triangles": 1556108,
+        "bootMs": 4226
+      },
+      "pngBytes": 1434676
+    },
+    {
+      "file": "web-10-rain.png",
+      "quality": "mid",
+      "time": "rain",
+      "view": [
+        22.0,
+        118.0,
+        88.0,
+        122.0,
+        -42.0
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 239,
+        "triangles": 1556108,
+        "bootMs": 3492
+      },
+      "pngBytes": 1378928
+    },
+    {
+      "file": "web-11-night.png",
+      "quality": "mid",
+      "time": "night",
+      "view": [
+        60.0,
+        38.0,
+        10.0,
+        100.0,
+        -46.0
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 169,
+        "triangles": 1426368,
+        "bootMs": 3515
+      },
+      "pngBytes": 1062826
+    }
+  ]
+}

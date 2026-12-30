@@ -32,6 +32,7 @@ export interface PropsResult {
   nightEmissive: NightEmissive[];
   /** 路灯地面光斑，夜晚提高不透明度 */
   poolMaterial: THREE.MeshBasicMaterial;
+  setLegacyGateVisible: (id: string, visible: boolean) => void;
   update: (dt: number) => void;
 }
 
@@ -185,8 +186,18 @@ export function createProps(): PropsResult {
   }
 
   // ---------- 校门 ----------
+  const gateGroups = new Map<string, THREE.Group>();
   for (const gate of GATE_OPENINGS) {
     if (gate.structure === 'none') continue;
+    const isMainGate = gate.id === 'gate-west' || gate.id === 'gate-east';
+    const gSolid = isMainGate ? new Collector() : solid;
+    const gLit = isMainGate ? new Collector() : lit;
+    const gTarget = isMainGate ? new THREE.Group() : group;
+    if (isMainGate) {
+      gTarget.name = `legacy-${gate.id}`;
+      group.add(gTarget);
+      gateGroups.set(gate.id, gTarget);
+    }
     const al = Math.hypot(gate.dirX, gate.dirZ) || 1;
     const ux = gate.dirX / al;
     const uz = gate.dirZ / al;
@@ -204,7 +215,7 @@ export function createProps(): PropsResult {
       // 桂林路 100 号。中间车道、两侧小门和透空花格共用同一条石梁。
       const beam = (material: THREE.Material, w: number, h: number, d: number, x: number, y: number, z=0): void => {
         const [cx,cz] = local(gate.x, gate.z, faceRot, x, z);
-        solid.add(material, placedBox(w,h,d,cx,y,cz,faceRot));
+        gSolid.add(material, placedBox(w,h,d,cx,y,cz,faceRot));
       };
       const barrier = (x: number, w: number, d: number, h: number, minY=0): void => {
         const [cx,cz] = local(gate.x, gate.z, faceRot, x, 0);
@@ -217,7 +228,7 @@ export function createProps(): PropsResult {
       const sign = createSignboardMaterial('上 海 师 范 大 学','#d8d2c4','#92241e',1024,128);
       for(const side of [-1,1]) {
         // 前后均能从人行道读到校名，靠路一侧的格栅保持透空。
-        addPlate(group,sign,gate.x+side*ox*1.09,8.05,gate.z+side*oz*1.09,11.2,1.22,faceRot+(side<0?Math.PI:0));
+        addPlate(gTarget,sign,gate.x+side*ox*1.09,8.05,gate.z+side*oz*1.09,11.2,1.22,faceRot+(side<0?Math.PI:0));
         for (const x of [7.7,11.55,16.85]) {
           beam(stoneMat,.82,7.28,1.72,x*side,3.64);
           beam(darkStoneMat,.93,.53,1.84,x*side,.28);
@@ -228,11 +239,13 @@ export function createProps(): PropsResult {
         for(let k=1;k<=9;k++) beam(whiteMat,4.6,.18,.72,side*14.2,.64+k*.67);
         barrier(14.2*side,4.7,1.4,7.28);
         const [lx,lz] = local(gate.x,gate.z,faceRot,side*6.7,.1);
-        lit.add(lampMat,placedBox(1.1,.12,.48,lx,5.49,lz,faceRot));
+        gLit.add(lampMat,placedBox(1.1,.12,.48,lx,5.49,lz,faceRot));
       }
       barrier(0,34.8,2.25,9.05,7.03);
       barrier(0,16.2,1.72,7.32,5.35);
       footprints.push({cx:gate.x,cz:gate.z,hx:18,hz:3,rotY:rot});
+      gSolid.flush(gTarget, true);
+      gLit.flush(gTarget, false);
       continue;
     }
     const main = gate.structure === 'main';
@@ -241,42 +254,46 @@ export function createProps(): PropsResult {
     const pierH = main ? 5.4 : ped ? 2.9 : 3.6;
     for (const side of [-1, 1] as const) {
       const [px, pz] = local(gate.x, gate.z, rot, side * (gate.width / 2 + pierW * 0.3), 0);
-      solid.add(brickMat, placedBox(pierW, pierH - 0.3, pierW, px, (pierH - 0.3) / 2, pz, rot, 1.2, 1.2));
-      solid.add(stoneMat, placedBox(pierW + 0.3, 0.3, pierW + 0.3, px, pierH - 0.15, pz, rot));
+      gSolid.add(brickMat, placedBox(pierW, pierH - 0.3, pierW, px, (pierH - 0.3) / 2, pz, rot, 1.2, 1.2));
+      gSolid.add(stoneMat, placedBox(pierW + 0.3, 0.3, pierW + 0.3, px, pierH - 0.15, pz, rot));
       colliders.push(obb(px, pz, pierW / 2 + 0.15, pierW / 2 + 0.15, rot, pierH, '门柱'));
       if (main) {
-        solid.add(darkStoneMat, placedCylinder(0.08, 0.08, 0.3, px, pierH, pz, 8));
+        gSolid.add(darkStoneMat, placedCylinder(0.08, 0.08, 0.3, px, pierH, pz, 8));
         const lamp = new THREE.SphereGeometry(0.28, 12, 10);
         lamp.translate(px, pierH + 0.55, pz);
-        lit.add(lampMat, lamp);
+        gLit.add(lampMat, lamp);
       }
     }
     if (ped) {
       // 人行门：石横梁 + 门名牌
-      solid.add(stoneMat, placedBox(gate.width + pierW * 2 + 0.4, 0.42, 0.5, gate.x, pierH - 0.21, gate.z, rot));
-      addPlate(group, createSignboardMaterial(gate.name, '#2b2f36', '#f1e6c8', 512, 96), gate.x + ox * 0.27, pierH - 0.21, gate.z + oz * 0.27, 2.6, 0.36, faceRot);
+      gSolid.add(stoneMat, placedBox(gate.width + pierW * 2 + 0.4, 0.42, 0.5, gate.x, pierH - 0.21, gate.z, rot));
+      addPlate(gTarget, createSignboardMaterial(gate.name, '#2b2f36', '#f1e6c8', 512, 96), gate.x + ox * 0.27, pierH - 0.21, gate.z + oz * 0.27, 2.6, 0.36, faceRot);
     } else {
       // 校名石：立在门外一侧
       const stoneLen = main ? 6.4 : 3.6;
       const [sx, sz] = local(gate.x, gate.z, rot, gate.width / 2 + pierW + stoneLen / 2 + 0.6, 0);
-      solid.add(darkStoneMat, placedBox(stoneLen + 0.4, 0.3, 1.0, sx, 0.15, sz, rot));
-      solid.add(stoneMat, placedBox(stoneLen, 1.35, 0.55, sx, 0.975, sz, rot));
+      gSolid.add(darkStoneMat, placedBox(stoneLen + 0.4, 0.3, 1.0, sx, 0.15, sz, rot));
+      gSolid.add(stoneMat, placedBox(stoneLen, 1.35, 0.55, sx, 0.975, sz, rot));
       if (main) {
-        addPlate(group, createSignboardMaterial('上海师范大学', '#efe8da', '#9b1b1b', 1024, 200), sx + ox * 0.29, 1.0, sz + oz * 0.29, stoneLen - 0.5, 0.95, faceRot);
+        addPlate(gTarget, createSignboardMaterial('上海师范大学', '#efe8da', '#9b1b1b', 1024, 200), sx + ox * 0.29, 1.0, sz + oz * 0.29, stoneLen - 0.5, 0.95, faceRot);
       }
       colliders.push(obb(sx, sz, stoneLen / 2 + 0.2, 0.55, rot, 1.65, '校名石'));
       // 门卫室
       const gw = main ? 3.2 : 2.6;
       const gd = main ? 2.8 : 2.4;
       const [gx, gz] = local(gate.x, gate.z, rot, -(gate.width / 2 + 2.6), -2.4);
-      solid.add(stoneMat, placedBox(gw, 2.7, gd, gx, 1.35, gz, rot, 2, 2));
-      solid.add(darkStoneMat, placedBox(gw + 0.5, 0.22, gd + 0.5, gx, 2.81, gz, rot));
-      solid.add(glassMat, placedBox(gw + 0.06, 1.1, gd * 0.5, gx, 1.7, gz, rot));
+      gSolid.add(stoneMat, placedBox(gw, 2.7, gd, gx, 1.35, gz, rot, 2, 2));
+      gSolid.add(darkStoneMat, placedBox(gw + 0.5, 0.22, gd + 0.5, gx, 2.81, gz, rot));
+      gSolid.add(glassMat, placedBox(gw + 0.06, 1.1, gd * 0.5, gx, 1.7, gz, rot));
       colliders.push(obb(gx, gz, gw / 2, gd / 2, rot, 2.9, '门卫室'));
       // 道闸（抬起状态）
       const [bx, bz] = local(gate.x, gate.z, rot, -(gate.width / 2 - (main ? 7 : 4)), -3.2);
-      solid.add(steelMat, placedBox(0.32, 1.1, 0.32, bx, 0.55, bz, rot));
-      solid.add(whiteMat, placedBox(0.1, 4.6, 0.1, bx, 3.4, bz, rot));
+      gSolid.add(steelMat, placedBox(0.32, 1.1, 0.32, bx, 0.55, bz, rot));
+      gSolid.add(whiteMat, placedBox(0.1, 4.6, 0.1, bx, 3.4, bz, rot));
+    }
+    if (isMainGate) {
+      gSolid.flush(gTarget, true);
+      gLit.flush(gTarget, false);
     }
     footprints.push({ cx: gate.x, cz: gate.z, hx: gate.width / 2 + 9, hz: 6, rotY: rot });
   }
@@ -453,7 +470,12 @@ export function createProps(): PropsResult {
   };
   update(0);
 
-  return { group, colliders, footprints, nightEmissive, poolMaterial, update };
+  const setLegacyGateVisible = (id: string, visible: boolean): void => {
+    const g = gateGroups.get(id);
+    if (g) g.visible = visible;
+  };
+
+  return { group, colliders, footprints, nightEmissive, poolMaterial, setLegacyGateVisible, update };
 }
 
 /** 竖立的牌面：位置、尺寸、朝向（局部 +z 指向阅读者） */

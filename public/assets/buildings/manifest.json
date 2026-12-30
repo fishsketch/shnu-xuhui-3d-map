@@ -103,14 +103,14 @@
         "lod2": "./assets/buildings/jiaoyuan.lod2.glb"
       },
       "triangles": {
-        "lod0": 48188,
-        "lod1": 21008,
-        "lod2": 12824
+        "lod0": 48264,
+        "lod1": 21096,
+        "lod2": 12924
       },
       "bytes": {
-        "lod0": 877460,
-        "lod1": 406812,
-        "lod2": 207064
+        "lod0": 909272,
+        "lod1": 430564,
+        "lod2": 212796
       }
     },
     {
@@ -131,14 +131,14 @@
         "lod2": "./assets/buildings/osm-863132645.lod2.glb"
       },
       "triangles": {
-        "lod0": 8520,
-        "lod1": 3852,
-        "lod2": 2328
+        "lod0": 8556,
+        "lod1": 3888,
+        "lod2": 2364
       },
       "bytes": {
-        "lod0": 245280,
-        "lod1": 159200,
-        "lod2": 78916
+        "lod0": 447168,
+        "lod1": 340504,
+        "lod2": 79440
       }
     },
     {
@@ -159,14 +159,14 @@
         "lod2": "./assets/buildings/osm-863132647.lod2.glb"
       },
       "triangles": {
-        "lod0": 12216,
-        "lod1": 5436,
-        "lod2": 3336
+        "lod0": 12252,
+        "lod1": 5472,
+        "lod2": 3372
       },
       "bytes": {
-        "lod0": 326460,
-        "lod1": 199324,
-        "lod2": 92828
+        "lod0": 478836,
+        "lod1": 349448,
+        "lod2": 93364
       }
     },
     {
@@ -187,14 +187,14 @@
         "lod2": "./assets/buildings/xiafei-theater.lod2.glb"
       },
       "triangles": {
-        "lod0": 21366,
-        "lod1": 9354,
-        "lod2": 5632
+        "lod0": 21070,
+        "lod1": 9298,
+        "lod2": 5624
       },
       "bytes": {
-        "lod0": 450200,
-        "lod1": 379428,
-        "lod2": 121928
+        "lod0": 477748,
+        "lod1": 398944,
+        "lod2": 129620
       }
     },
     {
@@ -243,14 +243,14 @@
         "lod2": "./assets/buildings/music-school.lod2.glb"
       },
       "triangles": {
-        "lod0": 15244,
-        "lod1": 6460,
-        "lod2": 3616
+        "lod0": 14648,
+        "lod1": 6488,
+        "lod2": 3632
       },
       "bytes": {
-        "lod0": 443436,
-        "lod1": 293616,
-        "lod2": 152932
+        "lod0": 365196,
+        "lod1": 232576,
+        "lod2": 153816
       }
     },
     {
@@ -280,6 +280,812 @@
         "lod0": 263756,
         "lod1": 263756,
         "lod2": 49444
+      }
+    },
+    {
+      "id": "west-lib-main",
+      "name": "西部图书馆（徐汇主馆）",
+      "tier": "L1",
+      "center": [
+        -338.45,
+        -135.17
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/west-lib-main.lod0.glb",
+        "lod1": "./assets/buildings/west-lib-main.lod1.glb",
+        "lod2": "./assets/buildings/west-lib-main.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 37394,
+        "lod1": 17222,
+        "lod2": 10092
+      },
+      "bytes": {
+        "lod0": 749528,
+        "lod1": 442012,
+        "lod2": 186580
+      }
+    },
+    {
+      "id": "west-lib-old",
+      "name": "西部老图书馆（零点书房）",
+      "tier": "L1",
+      "center": [
+        -324.21,
+        -82.59
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/west-lib-old.lod0.glb",
+        "lod1": "./assets/buildings/west-lib-old.lod1.glb",
+        "lod2": "./assets/buildings/west-lib-old.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 15594,
+        "lod1": 6570,
+        "lod2": 3868
+      },
+      "bytes": {
+        "lod0": 494256,
+        "lod1": 500588,
+        "lod2": 177512
+      }
+    },
+    {
+      "id": "no5",
+      "name": "西部5号楼（对外汉语学院小红楼）",
+      "tier": "L1",
+      "center": [
+        -71.82,
+        -66.9
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/no5.lod0.glb",
+        "lod1": "./assets/buildings/no5.lod1.glb",
+        "lod2": "./assets/buildings/no5.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 5826,
+        "lod1": 2706,
+        "lod2": 1684
+      },
+      "bytes": {
+        "lod0": 438364,
+        "lod1": 512012,
+        "lod2": 144368
+      }
+    },
+    {
+      "id": "west-conference",
+      "name": "会议中心 · 校史馆",
+      "tier": "L1",
+      "center": [
+        73.99,
+        107.74
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/west-conference.lod0.glb",
+        "lod1": "./assets/buildings/west-conference.lod1.glb",
+        "lod2": "./assets/buildings/west-conference.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 706,
+        "lod1": 694,
+        "lod2": 680
+      },
+      "bytes": {
+        "lod0": 311472,
+        "lod1": 314424,
+        "lod2": 53476
+      }
+    },
+    {
+      "id": "ball-gym",
+      "name": "球类馆",
+      "tier": "L1",
+      "center": [
+        13.26,
+        51.08
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/ball-gym.lod0.glb",
+        "lod1": "./assets/buildings/ball-gym.lod1.glb",
+        "lod2": "./assets/buildings/ball-gym.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 1014,
+        "lod1": 966,
+        "lod2": 952
+      },
+      "bytes": {
+        "lod0": 548936,
+        "lod1": 559456,
+        "lod2": 133332
+      }
+    },
+    {
+      "id": "admin",
+      "name": "综合办公楼",
+      "tier": "L1",
+      "center": [
+        16.22,
+        98.56
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/admin.lod0.glb",
+        "lod1": "./assets/buildings/admin.lod1.glb",
+        "lod2": "./assets/buildings/admin.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 34042,
+        "lod1": 15022,
+        "lod2": 9140
+      },
+      "bytes": {
+        "lod0": 697344,
+        "lod1": 411120,
+        "lod2": 183060
+      }
+    },
+    {
+      "id": "gate-west",
+      "name": "桂林路100号正门",
+      "tier": "L1",
+      "center": [
+        69.8,
+        -38.8
+      ],
+      "bbox": [
+        10,
+        36
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-west.lod0.glb",
+        "lod1": "./assets/buildings/gate-west.lod1.glb",
+        "lod2": "./assets/buildings/gate-west.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 2756,
+        "lod1": 1188,
+        "lod2": 504
+      },
+      "bytes": {
+        "lod0": 203756,
+        "lod1": 145396,
+        "lod2": 38852
+      }
+    },
+    {
+      "id": "gate-east",
+      "name": "桂林路81号东门",
+      "tier": "L1",
+      "center": [
+        129.6,
+        -48.35
+      ],
+      "bbox": [
+        12,
+        44
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-east.lod0.glb",
+        "lod1": "./assets/buildings/gate-east.lod1.glb",
+        "lod2": "./assets/buildings/gate-east.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 342,
+        "lod1": 222,
+        "lod2": 220
+      },
+      "bytes": {
+        "lod0": 155576,
+        "lod1": 149440,
+        "lod2": 95184
+      }
+    },
+    {
+      "id": "l2-east-academic",
+      "name": "l2-east-academic",
+      "tier": "L2",
+      "center": [
+        308.34,
+        -0.65
+      ],
+      "bbox": [
+        450,
+        450
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l2-east-academic.lod0.glb",
+        "lod1": "./assets/buildings/l2-east-academic.lod1.glb",
+        "lod2": "./assets/buildings/l2-east-academic.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 117364,
+        "lod1": 52432,
+        "lod2": 5104
+      },
+      "bytes": {
+        "lod0": 1368924,
+        "lod1": 647716,
+        "lod2": 78220
+      }
+    },
+    {
+      "id": "l2-east-dorms",
+      "name": "l2-east-dorms",
+      "tier": "L2",
+      "center": [
+        361.14,
+        97.36
+      ],
+      "bbox": [
+        450,
+        450
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l2-east-dorms.lod0.glb",
+        "lod1": "./assets/buildings/l2-east-dorms.lod1.glb",
+        "lod2": "./assets/buildings/l2-east-dorms.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 160812,
+        "lod1": 73068,
+        "lod2": 5412
+      },
+      "bytes": {
+        "lod0": 1875456,
+        "lod1": 877016,
+        "lod2": 73360
+      }
+    },
+    {
+      "id": "l2-west-academic",
+      "name": "l2-west-academic",
+      "tier": "L2",
+      "center": [
+        -184.08,
+        -152.68
+      ],
+      "bbox": [
+        450,
+        450
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l2-west-academic.lod0.glb",
+        "lod1": "./assets/buildings/l2-west-academic.lod1.glb",
+        "lod2": "./assets/buildings/l2-west-academic.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 178732,
+        "lod1": 78396,
+        "lod2": 8232
+      },
+      "bytes": {
+        "lod0": 2239164,
+        "lod1": 1029308,
+        "lod2": 122788
+      }
+    },
+    {
+      "id": "l2-west-dorms",
+      "name": "l2-west-dorms",
+      "tier": "L2",
+      "center": [
+        -371.3,
+        156.82
+      ],
+      "bbox": [
+        450,
+        450
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l2-west-dorms.lod0.glb",
+        "lod1": "./assets/buildings/l2-west-dorms.lod1.glb",
+        "lod2": "./assets/buildings/l2-west-dorms.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 404748,
+        "lod1": 182256,
+        "lod2": 10656
+      },
+      "bytes": {
+        "lod0": 5094232,
+        "lod1": 2398744,
+        "lod2": 151792
+      }
+    },
+    {
+      "id": "l2-west-south",
+      "name": "l2-west-south",
+      "tier": "L2",
+      "center": [
+        -235.2,
+        119.46
+      ],
+      "bbox": [
+        450,
+        450
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l2-west-south.lod0.glb",
+        "lod1": "./assets/buildings/l2-west-south.lod1.glb",
+        "lod2": "./assets/buildings/l2-west-south.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 146760,
+        "lod1": 65574,
+        "lod2": 6618
+      },
+      "bytes": {
+        "lod0": 1761024,
+        "lod1": 829760,
+        "lod2": 98136
+      }
+    },
+    {
+      "id": "l3-city-east",
+      "name": "l3-city-east",
+      "tier": "L3",
+      "center": [
+        430.79,
+        161.11
+      ],
+      "bbox": [
+        900,
+        900
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l3-city-east.lod0.glb",
+        "lod1": "./assets/buildings/l3-city-east.lod1.glb"
+      },
+      "triangles": {
+        "lod0": 42720,
+        "lod1": 6096
+      },
+      "bytes": {
+        "lod0": 558084,
+        "lod1": 80732
+      }
+    },
+    {
+      "id": "l3-city-west",
+      "name": "l3-city-west",
+      "tier": "L3",
+      "center": [
+        -225.26,
+        163.61
+      ],
+      "bbox": [
+        900,
+        900
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/l3-city-west.lod0.glb",
+        "lod1": "./assets/buildings/l3-city-west.lod1.glb"
+      },
+      "triangles": {
+        "lod0": 28068,
+        "lod1": 3372
+      },
+      "bytes": {
+        "lod0": 375776,
+        "lod1": 52620
+      }
+    },
+    {
+      "id": "erjiao",
+      "name": "第二教学大楼",
+      "tier": "L1",
+      "center": [
+        -167.78,
+        -169.36
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/erjiao.lod0.glb",
+        "lod1": "./assets/buildings/erjiao.lod1.glb",
+        "lod2": "./assets/buildings/erjiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 37586,
+        "lod1": 14510,
+        "lod2": 8628
+      },
+      "bytes": {
+        "lod0": 525852,
+        "lod1": 221312,
+        "lod2": 130204
+      }
+    },
+    {
+      "id": "wujiao",
+      "name": "第五教学大楼",
+      "tier": "L1",
+      "center": [
+        -167.65,
+        -253.78
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/wujiao.lod0.glb",
+        "lod1": "./assets/buildings/wujiao.lod1.glb",
+        "lod2": "./assets/buildings/wujiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 17582,
+        "lod1": 7778,
+        "lod2": 4740
+      },
+      "bytes": {
+        "lod0": 272896,
+        "lod1": 134748,
+        "lod2": 80012
+      }
+    },
+    {
+      "id": "liujiao",
+      "name": "第六教学大楼（商学院）",
+      "tier": "L1",
+      "center": [
+        14.42,
+        -57.83
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/liujiao.lod0.glb",
+        "lod1": "./assets/buildings/liujiao.lod1.glb",
+        "lod2": "./assets/buildings/liujiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 15766,
+        "lod1": 6186,
+        "lod2": 3592
+      },
+      "bytes": {
+        "lod0": 246136,
+        "lod1": 110020,
+        "lod2": 64204
+      }
+    },
+    {
+      "id": "math-east",
+      "name": "数学楼",
+      "tier": "L1",
+      "center": [
+        13.52,
+        -108.09
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/math-east.lod0.glb",
+        "lod1": "./assets/buildings/math-east.lod1.glb",
+        "lod2": "./assets/buildings/math-east.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 13050,
+        "lod1": 5514,
+        "lod2": 3016
+      },
+      "bytes": {
+        "lod0": 198104,
+        "lod1": 94720,
+        "lod2": 53292
+      }
+    },
+    {
+      "id": "math-building",
+      "name": "化学实验楼",
+      "tier": "L1",
+      "center": [
+        -78.39,
+        -129.76
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/math-building.lod0.glb",
+        "lod1": "./assets/buildings/math-building.lod1.glb",
+        "lod2": "./assets/buildings/math-building.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 27358,
+        "lod1": 10590,
+        "lod2": 6292
+      },
+      "bytes": {
+        "lod0": 397704,
+        "lod1": 169136,
+        "lod2": 100552
+      }
+    },
+    {
+      "id": "tihua-hall",
+      "name": "体化楼",
+      "tier": "L1",
+      "center": [
+        -218.8,
+        -100.95
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/tihua-hall.lod0.glb",
+        "lod1": "./assets/buildings/tihua-hall.lod1.glb",
+        "lod2": "./assets/buildings/tihua-hall.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 27254,
+        "lod1": 11978,
+        "lod2": 7320
+      },
+      "bytes": {
+        "lod0": 393632,
+        "lod1": 185508,
+        "lod2": 113584
+      }
+    },
+    {
+      "id": "xiangzhang",
+      "name": "香樟苑食堂",
+      "tier": "L1",
+      "center": [
+        -306.23,
+        86.58
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/xiangzhang.lod0.glb",
+        "lod1": "./assets/buildings/xiangzhang.lod1.glb",
+        "lod2": "./assets/buildings/xiangzhang.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 13022,
+        "lod1": 5810,
+        "lod2": 3252
+      },
+      "bytes": {
+        "lod0": 200064,
+        "lod1": 98148,
+        "lod2": 57576
+      }
+    },
+    {
+      "id": "badminton-hall",
+      "name": "羽毛球馆",
+      "tier": "L1",
+      "center": [
+        -455.06,
+        19.14
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/badminton-hall.lod0.glb",
+        "lod1": "./assets/buildings/badminton-hall.lod1.glb",
+        "lod2": "./assets/buildings/badminton-hall.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 7410,
+        "lod1": 3330,
+        "lod2": 1648
+      },
+      "bytes": {
+        "lod0": 121628,
+        "lod1": 64668,
+        "lod2": 33624
+      }
+    },
+    {
+      "id": "sanjiao",
+      "name": "第三教学楼（三教）",
+      "tier": "L1",
+      "center": [
+        359.83,
+        -8.71
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/sanjiao.lod0.glb",
+        "lod1": "./assets/buildings/sanjiao.lod1.glb",
+        "lod2": "./assets/buildings/sanjiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 23678,
+        "lod1": 10466,
+        "lod2": 6264
+      },
+      "bytes": {
+        "lod0": 297736,
+        "lod1": 146504,
+        "lod2": 87188
+      }
+    },
+    {
+      "id": "sijiao",
+      "name": "第四教学楼（四教 / 文馨楼）",
+      "tier": "L1",
+      "center": [
+        227.78,
+        153.31
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/sijiao.lod0.glb",
+        "lod1": "./assets/buildings/sijiao.lod1.glb",
+        "lod2": "./assets/buildings/sijiao.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 18506,
+        "lod1": 8174,
+        "lod2": 4896
+      },
+      "bytes": {
+        "lod0": 255160,
+        "lod1": 126404,
+        "lod2": 75524
+      }
+    },
+    {
+      "id": "ziweiyuan",
+      "name": "紫薇苑食堂",
+      "tier": "L1",
+      "center": [
+        454.34,
+        -21.44
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/ziweiyuan.lod0.glb",
+        "lod1": "./assets/buildings/ziweiyuan.lod1.glb",
+        "lod2": "./assets/buildings/ziweiyuan.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 9386,
+        "lod1": 4382,
+        "lod2": 2124
+      },
+      "bytes": {
+        "lod0": 135472,
+        "lod1": 73332,
+        "lod2": 36840
+      }
+    },
+    {
+      "id": "foreign-lang-north",
+      "name": "外语北大楼（外国语学院）",
+      "tier": "L1",
+      "center": [
+        297.28,
+        -143.93
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/foreign-lang-north.lod0.glb",
+        "lod1": "./assets/buildings/foreign-lang-north.lod1.glb",
+        "lod2": "./assets/buildings/foreign-lang-north.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 12230,
+        "lod1": 5348,
+        "lod2": 2886
+      },
+      "bytes": {
+        "lod0": 186352,
+        "lod1": 92968,
+        "lod2": 51048
+      }
+    },
+    {
+      "id": "foreign-south",
+      "name": "外语南大楼",
+      "tier": "L1",
+      "center": [
+        343.12,
+        -98.26
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/foreign-south.lod0.glb",
+        "lod1": "./assets/buildings/foreign-south.lod1.glb",
+        "lod2": "./assets/buildings/foreign-south.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 11466,
+        "lod1": 4866,
+        "lod2": 2656
+      },
+      "bytes": {
+        "lod0": 176332,
+        "lod1": 86488,
+        "lod2": 47892
+      }
+    },
+    {
+      "id": "liberal-arts-lab",
+      "name": "文科实验楼",
+      "tier": "L1",
+      "center": [
+        133.5,
+        -125
+      ],
+      "bbox": [
+        40,
+        20
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/liberal-arts-lab.lod0.glb",
+        "lod1": "./assets/buildings/liberal-arts-lab.lod1.glb",
+        "lod2": "./assets/buildings/liberal-arts-lab.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 17906,
+        "lod1": 7910,
+        "lod2": 4860
+      },
+      "bytes": {
+        "lod0": 238480,
+        "lod1": 102612,
+        "lod2": 71208
       }
     }
   ]

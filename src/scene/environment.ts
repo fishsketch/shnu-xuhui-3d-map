@@ -4,10 +4,17 @@ import { OSM_CAMPUS } from '../data/campusData';
 import { CAMPUS_PLAZAS, ONE_WAY_ROADS } from '../data/campusRoads';
 import { CURB_WIDTH, getRoadNetwork, type PreparedRoad } from '../data/roadNetwork';
 import type { Collider, QualityLevel, TimeOfDay } from '../types/campus';
-import { makeRng, offsetPolygon, signedDistToPolygon, type Poly, type Pt } from '../utils/geo';
+import { makeRng, offsetPolygon, offsetPolyline, signedDistToPolygon, type Poly, type Pt } from '../utils/geo';
 import { Y } from './ground';
 import { mergeAll } from './meshUtils';
-import { createSkyMaterial, createSoilMaterial, type NightEmissive } from './materials';
+import {
+  createBarkMaterial,
+  createFoliageMaterial,
+  createSkyMaterial,
+  createSoilMaterial,
+  createTreeShadowMaterial,
+  type NightEmissive,
+} from './materials';
 import type { Footprint } from './props';
 import { getWaterShapes, waterDistance } from './waterShapes';
 
@@ -29,6 +36,7 @@ export interface EnvironmentResult {
   cloudMaterial: THREE.MeshStandardMaterial;
   starMaterial: THREE.PointsMaterial;
   nightEmissive: NightEmissive[];
+  vegetationSpots: ReadonlyArray<{ x: number; z: number; y: number; scale: number; kind: string; pit: boolean }>;
   update: (elapsed: number, dt: number) => void;
   setRainEnabled: (enabled: boolean) => void;
   setQuality: (level: QualityLevel) => void;
@@ -104,12 +112,12 @@ const BLOBS: Record<TreeKind, Array<[number, number, number, number, number]>> =
 };
 
 const PALETTE: Record<TreeKind, number[]> = {
-  camphor: [0x426a3b, 0x527c46, 0x365d34],
-  plane: [0x567443, 0x66834e, 0x49673d],
-  ginkgo: [0x9a9550, 0xb1a866, 0x7d8345],
-  sakura: [0x9a6f69, 0xb17c72, 0x825d5d],
-  willow: [0x668d4f, 0x759b5b, 0x567b43],
-  pine: [0x2e5338, 0x3b6544, 0x274832],
+  camphor: [0x3c7e2c, 0x4e9636, 0x2f6c24, 0x5ea540],
+  plane: [0x5b8f38, 0x70a544, 0x4b7d2e, 0x7eb04c],
+  ginkgo: [0xa8a83c, 0xc2b846, 0x8d9636],
+  sakura: [0xd87c94, 0xeb9cb2, 0xc46780],
+  willow: [0x6fa842, 0x84bc4e, 0x5c9436],
+  pine: [0x245632, 0x2f683c, 0x1d4729],
 };
 
 /** 树干比例：行道树 (悬铃木) 更高更粗 */
@@ -140,9 +148,53 @@ function inFootprint(x: number, z: number, f: Footprint, margin: number): boolea
   return Math.abs(dx * c - dz * s) <= f.hx + margin && Math.abs(dx * s + dz * c) <= f.hz + margin;
 }
 
+/** 有机多瓣树冠几何：水平半径严格收敛在 0.99 内（满足树冠净距约束），并烘焙垂直 AO 与朝上柔化法线 */
+function createCrownGeometry(widthSegs: number, heightSegs: number): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(0.96, widthSegs, heightSegs);
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i);
+    let y = pos.getY(i);
+    let z = pos.getZ(i);
+    const bump =
+      1.0 +
+      0.085 * Math.sin(x * 4.3 + y * 3.1) * Math.cos(z * 4.7 - y * 2.3) +
+      0.055 * Math.cos(x * 7.1 - z * 6.3 + y * 5.2);
+    x *= bump;
+    y *= bump;
+    z *= bump;
+    if (y < 0) y *= 0.78;
+    const rXZ = Math.hypot(x, z);
+    if (rXZ > 0.99) {
+      const k = 0.99 / rXZ;
+      x *= k;
+      z *= k;
+    }
+    pos.setXYZ(i, x, y, z);
+    const t = THREE.MathUtils.clamp((y + 0.85) / 1.75, 0, 1);
+    const puff = (bump - 1.0) * 0.65;
+    colors[i * 3] = THREE.MathUtils.clamp(0.54 + t * 0.56 + puff, 0.38, 1.16);
+    colors[i * 3 + 1] = THREE.MathUtils.clamp(0.60 + t * 0.54 + puff, 0.42, 1.18);
+    colors[i * 3 + 2] = THREE.MathUtils.clamp(0.56 + t * 0.38 + puff * 0.5, 0.40, 1.05);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.computeVertexNormals();
+  const norm = g.getAttribute('normal') as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  const upBias = new THREE.Vector3();
+  for (let i = 0; i < norm.count; i++) {
+    v.fromBufferAttribute(norm, i);
+    upBias.set(pos.getX(i), pos.getY(i) + 0.55, pos.getZ(i)).normalize();
+    v.lerp(upBias, 0.45).normalize();
+    norm.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
 /** 刷白树干：0.6 米以下白色，向上渐变到褐色（1.2 米处已是树皮色） */
 function trunkGeometry(): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(0.16, 0.27, 3.6, 7, 6);
+  const g = new THREE.CylinderGeometry(0.16, 0.27, 3.6, 7, 3);
   g.translate(0, 1.8, 0);
   const pos = g.getAttribute('position') as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
@@ -162,13 +214,14 @@ function trunkGeometry(): THREE.BufferGeometry {
 function strandGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const rand = makeRng(913);
-  for(let i=0;i<32;i++){
-    const a=i*2.4;
-    const len=1.2+rand()*2.35, r=1.18+rand()*.91;
-    const g=new THREE.CylinderGeometry(.09,.016,len,4);
-    g.rotateZ(.06+rand()*.12);
+  for (let i = 0; i < 24; i++) {
+    const a = i * 2.4;
+    const len = 1.2 + rand() * 2.35;
+    const r = 1.15 + rand() * 0.90;
+    const g = new THREE.CylinderGeometry(0.11, 0.018, len, 3);
+    g.rotateZ(0.06 + rand() * 0.12);
     g.rotateY(-a);
-    g.translate(Math.cos(a)*r,4.64-len/2,Math.sin(a)*r);
+    g.translate(Math.cos(a) * r, 4.64 - len / 2, Math.sin(a) * r);
     parts.push(g);
   }
   return mergeAll(parts)!;
@@ -264,7 +317,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   });
   scatter(104, -200, 522, 302, 12.5, 0.62, () => {
     const r = rand();
-    return r < 0.08 ? 'pine' : r < 0.15 ? 'sakura' : r < 0.23 ? 'ginkgo' : 'camphor';
+    return r < 0.08 ? 'pine' : r < 0.19 ? 'sakura' : r < 0.27 ? 'ginkgo' : 'camphor';
   });
 
   /** 行道树：种在人行道外沿，自动避让路口、路灯、建筑与设施 */
@@ -325,6 +378,32 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     for (const [x, z] of ctx.islandTrees) spots.push({ x, z, y: 0.42, scale: 0.7 + rand() * 0.25, rot: rand() * Math.PI * 2, kind: rand() < 0.75 ? 'willow' : 'pine', pit: false });
   }
 
+  /** 东上澳塘港两岸垂柳（按官方 2.5D 地图补充沿河垂柳，避让桥梁与车行道） */
+  for (const [bankLine, offsetSign, zMin, zMax] of [
+    [water.canalWest, 2.2, -300, 270],
+    [water.canalEast, -2.3, -155, 270],
+  ] as const) {
+    const bankSamples = offsetPolyline(bankLine, offsetSign);
+    let acc = 6;
+    for (let i = 1; i < bankSamples.length; i++) {
+      const [x0, z0] = bankSamples[i - 1];
+      const [x1, z1] = bankSamples[i];
+      const segLen = Math.hypot(x1 - x0, z1 - z0);
+      for (; acc < segLen; acc += 18 + rand() * 8) {
+        const t = acc / segLen;
+        const x = x0 + (x1 - x0) * t;
+        const z = z0 + (z1 - z0) * t;
+        if (z < zMin || z > zMax) continue;
+        if (net.onCorridor(x, z, 2.2)) continue;
+        if (waterDistance(x, z) < 1.15 || buildingDistance(x, z) < 3.2) continue;
+        if (nearFootprint(x, z, 1.8) || nearEntrance(x, z, 4.5)) continue;
+        if (spots.some((s) => Math.hypot(x - s.x, z - s.z) < 5.2)) continue;
+        spots.push({ x, z, y: Y.grass, scale: 0.82 + rand() * 0.36, rot: rand() * Math.PI * 2, kind: 'willow', pit: false });
+      }
+      acc -= segLen;
+    }
+  }
+
   // 在公园的真实边界内补树冠，保留小径和湖岸净空。树种及位置为示意。
   const parkTree = (): TreeKind => rand() < .84 ? 'camphor' : rand() < .65 ? 'pine' : 'ginkgo';
   scatter(85,-430,635,-180,11.2,.8,parkTree,[water.kangjianPark]);
@@ -347,26 +426,36 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   }));
   // ---------- 实例化渲染 ----------
   const capacity = spots.length;
-  const blobMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, flatShading: true }), capacity * 4);
-  const trunkMesh = new THREE.InstancedMesh(trunkGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.92 }), capacity);
-  const strandMesh = new THREE.InstancedMesh(strandGeometry(), new THREE.MeshStandardMaterial({ color: 0x86b355, roughness: 0.85 }), capacity);
+  const fullCrown = createCrownGeometry(10, 7);
+  const midCrown = createCrownGeometry(8, 5);
+  const simpleCrown = createCrownGeometry(6, 4);
+  const blobMesh = new THREE.InstancedMesh(fullCrown, createFoliageMaterial(), capacity * 4);
+  const trunkMesh = new THREE.InstancedMesh(trunkGeometry(), createBarkMaterial(), capacity);
+  const strandMesh = new THREE.InstancedMesh(strandGeometry(), new THREE.MeshStandardMaterial({ color: 0x76b244, roughness: 0.84 }), capacity);
   const pitMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.08, 1.5), createSoilMaterial(), capacity);
-  blobMesh.name='树冠';
-  trunkMesh.name='树干';
-  strandMesh.name='垂柳';
+  const shadowGeo = new THREE.PlaneGeometry(1, 1);
+  shadowGeo.rotateX(-Math.PI / 2);
+  const shadowMesh = new THREE.InstancedMesh(shadowGeo, createTreeShadowMaterial(), capacity);
+  blobMesh.name = '树冠';
+  trunkMesh.name = '树干';
+  strandMesh.name = '垂柳';
+  shadowMesh.name = '树影';
+  shadowMesh.renderOrder = 3;
   // 低画质只更换几何精度，保持树位、色彩和可通行空间一致。
-  const fullCrown=blobMesh.geometry;
-  const simpleCrown=new THREE.IcosahedronGeometry(1,0);
-  const fullTrunk=trunkMesh.geometry;
-  const simpleTrunk=new THREE.CylinderGeometry(.16,.26,3.6,6,1).translate(0,1.8,0);
-  const simpleColors = new Float32Array(simpleTrunk.getAttribute('position').count*3);
-  for(let i=0;i<simpleColors.length/3;i++)simpleColors.set([.19,.105,.052],i*3);
-  simpleTrunk.setAttribute('color',new THREE.BufferAttribute(simpleColors,3));
+  const fullTrunk = trunkMesh.geometry;
+  const simpleTrunk = new THREE.CylinderGeometry(0.16, 0.26, 3.6, 6, 1).translate(0, 1.8, 0);
+  const simpleColors = new Float32Array(simpleTrunk.getAttribute('position').count * 3);
+  for (let i = 0; i < simpleColors.length / 3; i++) simpleColors.set([0.19, 0.105, 0.052], i * 3);
+  simpleTrunk.setAttribute('color', new THREE.BufferAttribute(simpleColors, 3));
   for (const m of [blobMesh, trunkMesh, strandMesh, pitMesh]) {
     m.frustumCulled = false;
     m.receiveShadow = true;
     group.add(m);
   }
+  shadowMesh.frustumCulled = false;
+  shadowMesh.castShadow = false;
+  shadowMesh.receiveShadow = false;
+  group.add(shadowMesh);
   blobMesh.castShadow = true;
   trunkMesh.castShadow = true;
   strandMesh.castShadow = true;
@@ -380,20 +469,21 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
 
   /** 按画质选择枝叶团簇数量及几何细节。 */
   const setQuality = (level: QualityLevel): void => {
-    blobMesh.geometry=level==='low'?simpleCrown:fullCrown;
-    trunkMesh.geometry=level==='high'?fullTrunk:simpleTrunk;
+    blobMesh.geometry = level === 'low' ? simpleCrown : level === 'mid' ? midCrown : fullCrown;
+    trunkMesh.geometry = level === 'high' ? fullTrunk : simpleTrunk;
     const maxBlobs = level === 'low' ? 2 : level === 'mid' ? 3 : 4;
     const kept = spots;
     const totalBlobs = kept.reduce((n, s) => n + Math.min(BLOBS[s.kind].length, maxBlobs), 0);
     blobMesh.count = totalBlobs;
     trunkMesh.count = kept.length;
+    shadowMesh.count = kept.length;
     pitMesh.count = kept.filter((s) => s.pit).length;
     strandMesh.count = kept.filter((s) => s.kind === 'willow').length;
     let bi = 0;
     let pi = 0;
     let si = 0;
     kept.forEach((s, idx) => {
-      const tint=makeRng(1954+idx*359);
+      const tint = makeRng(1954 + idx * 359);
       pos.set(s.x, s.y, s.z);
       quat.setFromAxisAngle(up, s.rot);
       const ts = TRUNK_SCALE[s.kind];
@@ -402,6 +492,13 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
       trunkMesh.setMatrixAt(idx, matrix);
       color.setHSL(0.08, 0.05, 0.9 + tint() * 0.1);
       trunkMesh.setColorAt(idx, color);
+
+      const shadowDiameter = (reach.get(s.kind) ?? 3.2) * s.scale * 1.65;
+      pos.set(s.x, s.y + 0.028, s.z);
+      scl.set(shadowDiameter, 1, shadowDiameter);
+      matrix.compose(pos, quat, scl);
+      shadowMesh.setMatrixAt(idx, matrix);
+
       if (s.pit) {
         pos.set(s.x, s.y + 0.03, s.z);
         scl.set(1, 1, 1);
@@ -431,6 +528,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     });
     blobMesh.instanceMatrix.needsUpdate = true;
     trunkMesh.instanceMatrix.needsUpdate = true;
+    shadowMesh.instanceMatrix.needsUpdate = true;
     pitMesh.instanceMatrix.needsUpdate = true;
     strandMesh.instanceMatrix.needsUpdate = true;
     if (blobMesh.instanceColor) blobMesh.instanceColor.needsUpdate = true;
@@ -487,7 +585,16 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     }
   };
 
-  return { group, colliders, skyMaterial, cloudMaterial, starMaterial, nightEmissive: [], update, setRainEnabled, setQuality };
+  const vegetationSpots = spots.map((s) => ({
+    x: Number(s.x.toFixed(2)),
+    z: Number(s.z.toFixed(2)),
+    y: Number(s.y.toFixed(3)),
+    scale: Number(s.scale.toFixed(3)),
+    kind: s.kind,
+    pit: s.pit,
+  }));
+
+  return { group, colliders, skyMaterial, cloudMaterial, starMaterial, nightEmissive: [], vegetationSpots, update, setRainEnabled, setQuality };
 }
 
 function starGeometry(rand: () => number): THREE.BufferGeometry {
@@ -544,31 +651,31 @@ interface TimePreset {
 
 const PRESETS: Record<TimeOfDay, TimePreset> = {
   day: {
-    sunPos: [240, 320, 210], sunColor: 0xfff6e5, sunIntensity: 3.8, hemiSky: 0xdff0ff, hemiGround: 0x8d8372, hemiIntensity: 0.45,
-    fillColor: 0xbbe0ff, fillIntensity: 0.15, fogColor: 0xd9e6ef, fogDensity: 0.00042,
+    sunPos: [240, 320, 210], sunColor: 0xfff6e5, sunIntensity: 3.5, hemiSky: 0xdff0ff, hemiGround: 0x768868, hemiIntensity: 0.62,
+    fillColor: 0xbbe0ff, fillIntensity: 0.28, fogColor: 0xd9e6ef, fogDensity: 0.00034,
     zenith: 0x3f86d4, horizon: 0xd6e6f2, ground: 0xb4b1a9, sunGlow: 0xfff3d6, glowStrength: 1.0,
-    waterDeep: 0x254a46, waterShallow: 0x618679, waterSkyLow: 0xcfe6f2, waterSkyHigh: 0x5a9bd6, waterSun: 0xfff1c9, waterSpec: 1.0, waterWave: 0.22,
-    exposure: 1.0, night: 0, pool: 0, cloud: 0xffffff, stars: 0, environment: 0.32,
+    waterDeep: 0x166d94, waterShallow: 0x3eb4d4, waterSkyLow: 0xc2eaf8, waterSkyHigh: 0x4ca2e6, waterSun: 0xfff1c9, waterSpec: 1.15, waterWave: 0.24,
+    exposure: 1.04, night: 0, pool: 0, cloud: 0xffffff, stars: 0, environment: 0.34,
   },
   sunset: {
     sunPos: [-340, 115, 220], sunColor: 0xff9a4d, sunIntensity: 3.2, hemiSky: 0xffc9a0, hemiGround: 0x5d4843, hemiIntensity: 0.4,
     fillColor: 0x958cc4, fillIntensity: 0.18, fogColor: 0xf0bd98, fogDensity: 0.00058,
     zenith: 0x4b5a94, horizon: 0xf6b98a, ground: 0x8d7a74, sunGlow: 0xffc27a, glowStrength: 1.6,
-    waterDeep: 0x2a4557, waterShallow: 0x55707f, waterSkyLow: 0xf3ad7f, waterSkyHigh: 0x6c6fa6, waterSun: 0xffb86c, waterSpec: 1.3, waterWave: 0.26,
+    waterDeep: 0x1e4c68, waterShallow: 0x487a96, waterSkyLow: 0xf3ad7f, waterSkyHigh: 0x6c6fa6, waterSun: 0xffb86c, waterSpec: 1.3, waterWave: 0.26,
     exposure: 1.05, night: 0.35, pool: 0.4, cloud: 0xffd9c2, stars: 0, environment: 0.3,
   },
   rain: {
     sunPos: [160, 260, 120], sunColor: 0xc4d3e0, sunIntensity: 0.9, hemiSky: 0xc3d4e2, hemiGround: 0x5c686e, hemiIntensity: 0.9,
     fillColor: 0x8aa0b3, fillIntensity: 0.3, fogColor: 0xa9b7c0, fogDensity: 0.00095,
     zenith: 0x6d7f8c, horizon: 0xb4c2ca, ground: 0x8f9598, sunGlow: 0xdfe7ec, glowStrength: 0.15,
-    waterDeep: 0x2c484a, waterShallow: 0x617f78, waterSkyLow: 0xa9c4cf, waterSkyHigh: 0x7d94a3, waterSun: 0xd2e3ea, waterSpec: 0.5, waterWave: 0.42,
+    waterDeep: 0x224e5d, waterShallow: 0x4b7d89, waterSkyLow: 0xa9c4cf, waterSkyHigh: 0x7d94a3, waterSun: 0xd2e3ea, waterSpec: 0.5, waterWave: 0.42,
     exposure: 0.95, night: 0.5, pool: 0.65, cloud: 0x9aa4ac, stars: 0, environment: 0.6,
   },
   night: {
     sunPos: [180, 260, -180], sunColor: 0x9bb8ff, sunIntensity: 0.9, hemiSky: 0x3b4f7c, hemiGround: 0x1a1e29, hemiIntensity: 0.3,
     fillColor: 0x34476b, fillIntensity: 0.12, fogColor: 0x141c2c, fogDensity: 0.0007,
     zenith: 0x0a1122, horizon: 0x22324f, ground: 0x111722, sunGlow: 0xcfe0ff, glowStrength: 0.5,
-    waterDeep: 0x0d2133, waterShallow: 0x173a54, waterSkyLow: 0x243b5e, waterSkyHigh: 0x101c33, waterSun: 0xa8c6ff, waterSpec: 0.7, waterWave: 0.3,
+    waterDeep: 0x0c243a, waterShallow: 0x164164, waterSkyLow: 0x243b5e, waterSkyHigh: 0x101c33, waterSun: 0xa8c6ff, waterSpec: 0.7, waterWave: 0.3,
     exposure: 1.1, night: 1, pool: 1, cloud: 0x3a4457, stars: 0.9, environment: 0.25,
   },
 };

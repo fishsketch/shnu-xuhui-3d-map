@@ -80,9 +80,13 @@ def get_or_create_pbr_material(
     if single_image is not None:
         img = _get_image(TEX_DIR / single_image, "sRGB")
         if img:
+            uv_s = nodes.new("ShaderNodeUVMap")
+            uv_s.uv_map = "UVMap"
+            uv_s.location = (-580, 180)
             tex = nodes.new("ShaderNodeTexImage")
             tex.image = img
             tex.location = (-350, 180)
+            links.new(uv_s.outputs["UV"], tex.inputs["Vector"])
             links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
         return mat
 
@@ -192,6 +196,8 @@ def apply_box_uv_meters(obj: bpy.types.Object, meters_per_tile: float = 2.4) -> 
     me = obj.data
     if not me.uv_layers:
         me.uv_layers.new(name="UVMap")
+    else:
+        me.uv_layers[0].name = "UVMap"
     uv_layer = me.uv_layers.active.data
 
     bm = bmesh.new()
@@ -200,6 +206,9 @@ def apply_box_uv_meters(obj: bpy.types.Object, meters_per_tile: float = 2.4) -> 
     inv = 1.0 / max(0.05, meters_per_tile)
 
     for face in bm.faces:
+        mat = me.materials[face.material_index] if face.material_index < len(me.materials) else None
+        if mat and mat.name.startswith("sign_"):
+            continue
         n = face.normal
         ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
         for loop in face.loops:
@@ -219,9 +228,43 @@ def apply_box_uv_meters(obj: bpy.types.Object, meters_per_tile: float = 2.4) -> 
     me.update()
 
 
+def _add_sign_materials(out: dict[str, bpy.types.Material]) -> None:
+    sign_specs = [
+        ("sign_yijiao", "#4A3E38", "sign_yijiao.png"),
+        ("sign_wenyuan", "#8F3F34", "sign_wenyuan.png"),
+        ("sign_xiafei", "#7A2D23", "sign_xiafei.png"),
+        ("sign_concert", "#3E3632", "sign_concert.png"),
+        ("sign_jiaoyuan", "#E9E3D5", "sign_jiaoyuan.png"),
+        ("sign_lib_main", "#D2CDC2", "sign_lib_main.png"),
+        ("sign_lib_old", "#3B3F45", "sign_lib_old.png"),
+        ("sign_no5", "#8F3F34", "sign_no5.png"),
+        ("sign_ball_gym", "#E8E3D8", "sign_ball_gym.png"),
+        ("sign_west_conf", "#4A3F3B", "sign_west_conf.png"),
+        ("sign_admin", "#4A3F3B", "sign_admin.png"),
+        ("sign_gate_west", "#2A2826", "sign_gate_west.png"),
+        ("sign_gate_east", "#EFE8DA", "sign_gate_east.png"),
+        ("sign_erjiao", "#7A2D24", "sign_erjiao.png"),
+        ("sign_wujiao", "#3A3430", "sign_wujiao.png"),
+        ("sign_liujiao", "#802E24", "sign_liujiao.png"),
+        ("sign_math_east", "#7A2D24", "sign_math_east.png"),
+        ("sign_math_bldg", "#7A2D24", "sign_math_bldg.png"),
+        ("sign_tihua", "#383A40", "sign_tihua.png"),
+        ("sign_xiangzhang", "#8E3628", "sign_xiangzhang.png"),
+        ("sign_badminton", "#2E3844", "sign_badminton.png"),
+        ("sign_sanjiao", "#843026", "sign_sanjiao.png"),
+        ("sign_sijiao", "#3A3632", "sign_sijiao.png"),
+        ("sign_ziweiyuan", "#8A2E26", "sign_ziweiyuan.png"),
+        ("sign_foreign_n", "#7A2D24", "sign_foreign_n.png"),
+        ("sign_foreign_s", "#7A2D24", "sign_foreign_s.png"),
+        ("sign_lib_arts", "#7E2E26", "sign_lib_arts.png"),
+    ]
+    for mat_name, hx, img in sign_specs:
+        out[mat_name] = get_or_create_pbr_material(mat_name, None, hx, 0.45, 0.15, single_image=img)
+
+
 def create_campus_materials(pal: dict[str, dict]) -> dict[str, bpy.types.Material]:
     """Create the shared palette-calibrated Blender PBR material dictionary."""
-    return {
+    out = {
         "red_brick": get_or_create_pbr_material("red_brick", "red_brick", pal["shnu_red_brick"]["hex"], 0.86, 0.0, (1.0, 1.0)),
         "ochre_stucco": get_or_create_pbr_material("ochre_stucco", "ochre_stucco", pal["yijiao_ochre_stucco"]["hex"], 0.84, 0.0, (1.0, 1.0)),
         "cream_plaster": get_or_create_pbr_material("cream_plaster", "cream_plaster", pal["warm_cream_plaster"]["hex"], 0.78, 0.0, (1.0, 1.0)),
@@ -236,9 +279,42 @@ def create_campus_materials(pal: dict[str, dict]) -> dict[str, bpy.types.Materia
         "plinth_stone": get_or_create_pbr_material("plinth_stone", "plinth_stone", pal["granite_plinth"]["hex"], 0.78, 0.0, (1.0, 1.0)),
         "dark_wood": get_or_create_pbr_material("dark_wood", "dark_wood", pal["window_mullion_dark"]["hex"], 0.50, 0.12, (1.0, 1.0)),
         "window_glass": get_or_create_pbr_material("window_glass", "window_glass", pal["glass_day_slate"]["hex"], 0.12, 0.22, (1.0, 1.0)),
-        "sign_yijiao": get_or_create_pbr_material("sign_yijiao", None, "#4A3E38", 0.45, 0.15, single_image="sign_yijiao.png"),
-        "sign_wenyuan": get_or_create_pbr_material("sign_wenyuan", None, "#8F3F34", 0.45, 0.15, single_image="sign_wenyuan.png"),
-        "sign_xiafei": get_or_create_pbr_material("sign_xiafei", None, "#7A2D23", 0.45, 0.15, single_image="sign_xiafei.png"),
-        "sign_concert": get_or_create_pbr_material("sign_concert", None, "#3E3632", 0.45, 0.15, single_image="sign_concert.png"),
-        "sign_jiaoyuan": get_or_create_pbr_material("sign_jiaoyuan", None, "#E9E3D5", 0.45, 0.15, single_image="sign_jiaoyuan.png"),
+        "dark_brown_granite": get_or_create_pbr_material("dark_brown_granite", "dark_brown_granite", "#574A45", 0.52, 0.04, (0.8, 0.8)),
+        "frosted_glass": get_or_create_pbr_material("frosted_glass", "frosted_glass", "#D8E6E0", 0.28, 0.08, (1.0, 1.0)),
+        "dorm_plaster": get_or_create_pbr_material("dorm_plaster", "dorm_plaster", "#E5DBC9", 0.80, 0.0, (1.0, 1.0)),
+        "city_wall_cool": get_or_create_pbr_material("city_wall_cool", "city_wall_cool", "#D4D7DA", 0.84, 0.0, (1.0, 1.0)),
     }
+    _add_sign_materials(out)
+    return out
+
+
+def create_lightweight_shared_materials(pal: dict[str, dict]) -> dict[str, bpy.types.Material]:
+    """Create untextured canonical Blender materials for P3-C zone GLBs (bound at runtime to WebP bank)."""
+    specs = {
+        "red_brick": (pal["shnu_red_brick"]["hex"], 0.86, 0.0),
+        "ochre_stucco": (pal["yijiao_ochre_stucco"]["hex"], 0.84, 0.0),
+        "cream_plaster": (pal["warm_cream_plaster"]["hex"], 0.78, 0.0),
+        "dorm_plaster": ("#E5DBC9", 0.80, 0.0),
+        "slate_tile": (pal["slate_roof_tile"]["hex"], 0.72, 0.04),
+        "red_gable": (pal["chinese_red_gable"]["hex"], 0.82, 0.0),
+        "wenyuan_terracotta": (pal["wenyuan_terracotta"]["hex"], 0.76, 0.0),
+        "xiafei_rust_clad": (pal["xiafei_rust_clad"]["hex"], 0.68, 0.05),
+        "sandstone_tower": (pal["sandstone_tower"]["hex"], 0.76, 0.0),
+        "travertine_stone": (pal["travertine_stone"]["hex"], 0.74, 0.0),
+        "dark_concrete": ("#5E6166", 0.82, 0.02),
+        "plinth_stone": (pal["granite_plinth"]["hex"], 0.78, 0.0),
+        "dark_wood": (pal["window_mullion_dark"]["hex"], 0.50, 0.12),
+        "window_glass": (pal["glass_day_slate"]["hex"], 0.12, 0.22),
+        "dark_brown_granite": ("#574A45", 0.52, 0.04),
+        "city_wall_cool": ("#D4D7DA", 0.84, 0.0),
+        "city_wall_warm": ("#DDD4C4", 0.84, 0.0),
+        "city_wall_brick": ("#B87464", 0.86, 0.0),
+        "city_roof_dark": ("#5E6268", 0.88, 0.0),
+        "city_roof_red": ("#8A4E42", 0.86, 0.0),
+    }
+    out = {
+        k: get_or_create_pbr_material(k, None, hx, rough, metal)
+        for k, (hx, rough, metal) in specs.items()
+    }
+    _add_sign_materials(out)
+    return out

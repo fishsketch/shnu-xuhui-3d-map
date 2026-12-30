@@ -1,0 +1,113 @@
+{
+  "errors": [],
+  "midOverview": {
+    "frameMs": 6,
+    "calls": 321,
+    "triangles": 1136873,
+    "bootMs": 5040
+  },
+  "views": [
+    {
+      "file": "web-east-fix-check.png",
+      "view": [
+        140,
+        56,
+        60,
+        222,
+        12
+      ],
+      "stats": {
+        "frameMs": 14,
+        "calls": 167,
+        "triangles": 1846794,
+        "bootMs": 5829
+      },
+      "pngBytes": 1138086
+    },
+    {
+      "file": "web-west-libs.png",
+      "view": [
+        -272,
+        34,
+        -85,
+        -330,
+        -112
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 91,
+        "triangles": 1698085,
+        "bootMs": 5829
+      },
+      "pngBytes": 844235
+    },
+    {
+      "file": "web-no5-yijiao.png",
+      "view": [
+        -42,
+        22,
+        -40,
+        -76,
+        -66
+      ],
+      "stats": {
+        "frameMs": 7,
+        "calls": 144,
+        "triangles": 1786564,
+        "bootMs": 5829
+      },
+      "pngBytes": 947386
+    },
+    {
+      "file": "web-ball-admin.png",
+      "view": [
+        -34,
+        42,
+        82,
+        24,
+        76
+      ],
+      "stats": {
+        "frameMs": 4,
+        "calls": 169,
+        "triangles": 1832532,
+        "bootMs": 5829
+      },
+      "pngBytes": 659874
+    },
+    {
+      "file": "web-west-conf.png",
+      "view": [
+        32,
+        28,
+        146,
+        68,
+        102
+      ],
+      "stats": {
+        "frameMs": 16,
+        "calls": 200,
+        "triangles": 1873816,
+        "bootMs": 5829
+      },
+      "pngBytes": 840140
+    },
+    {
+      "file": "web-west-aerial.png",
+      "view": [
+        -160,
+        195,
+        225,
+        -135,
+        -25
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 203,
+        "triangles": 1835708,
+        "bootMs": 5829
+      },
+      "pngBytes": 1404312
+    }
+  ]
+}

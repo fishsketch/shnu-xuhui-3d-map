@@ -11,6 +11,8 @@
     "assets": "python -X utf8 tools/blender/build_all.py && node tools/compress-glb.mjs",
     "assets:pilot": "python -X utf8 tools/blender/build_all.py --pilot && node tools/compress-glb.mjs --pilot",
     "assets:east": "python -X utf8 tools/blender/build_all.py --batch east-core && node tools/compress-glb.mjs",
+    "assets:p3b": "python -X utf8 tools/blender/build_all.py --batch p3b-all && node tools/compress-glb.mjs",
+    "assets:p3c": "python -X utf8 tools/blender/build_all.py --batch p3c-full && node tools/compress-glb.mjs --only gate-west,gate-east,l2-west-academic,l2-west-south,l2-west-dorms,l2-east-academic,l2-east-dorms,l3-city-west,l3-city-east",
     "data:city": "node scripts/context-data.mjs && node scripts/city-footprints.mjs",
     "data:master": "python -X utf8 scripts/build_master_geojson.py",
     "check:scene": "python -X utf8 scripts/scene-check.py",

@@ -1,0 +1,269 @@
+{
+  "blenderVersion": "4.2.9 LTS",
+  "l1Count": 32,
+  "l2Buildings": 102,
+  "l3Buildings": 128,
+  "chunks": [
+    {
+      "id": "gate-west",
+      "tier": "L1",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 2756,
+        "lod1": 1188,
+        "lod2": 504
+      }
+    },
+    {
+      "id": "gate-east",
+      "tier": "L1",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 342,
+        "lod1": 222,
+        "lod2": 220
+      }
+    },
+    {
+      "id": "erjiao",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 37586,
+        "lod1": 14510,
+        "lod2": 8628
+      }
+    },
+    {
+      "id": "wujiao",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 17582,
+        "lod1": 7778,
+        "lod2": 4740
+      }
+    },
+    {
+      "id": "liujiao",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 15766,
+        "lod1": 6186,
+        "lod2": 3592
+      }
+    },
+    {
+      "id": "math-east",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 13050,
+        "lod1": 5514,
+        "lod2": 3016
+      }
+    },
+    {
+      "id": "math-building",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 27358,
+        "lod1": 10590,
+        "lod2": 6292
+      }
+    },
+    {
+      "id": "tihua-hall",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 27254,
+        "lod1": 11978,
+        "lod2": 7320
+      }
+    },
+    {
+      "id": "xiangzhang",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 13022,
+        "lod1": 5810,
+        "lod2": 3252
+      }
+    },
+    {
+      "id": "badminton-hall",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 7410,
+        "lod1": 3330,
+        "lod2": 1648
+      }
+    },
+    {
+      "id": "sanjiao",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 23678,
+        "lod1": 10466,
+        "lod2": 6264
+      }
+    },
+    {
+      "id": "sijiao",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 18506,
+        "lod1": 8174,
+        "lod2": 4896
+      }
+    },
+    {
+      "id": "ziweiyuan",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 9386,
+        "lod1": 4382,
+        "lod2": 2124
+      }
+    },
+    {
+      "id": "foreign-lang-north",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 12230,
+        "lod1": 5348,
+        "lod2": 2886
+      }
+    },
+    {
+      "id": "foreign-south",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 11466,
+        "lod1": 4866,
+        "lod2": 2656
+      }
+    },
+    {
+      "id": "liberal-arts-lab",
+      "tier": "L2",
+      "buildings": 1,
+      "triangles": {
+        "lod0": 17906,
+        "lod1": 7910,
+        "lod2": 4860
+      }
+    },
+    {
+      "id": "l2-east-academic",
+      "tier": "L2",
+      "buildings": 21,
+      "triangles": {
+        "lod0": 117364,
+        "lod1": 52432,
+        "lod2": 5104
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-east-dorms",
+      "tier": "L2",
+      "buildings": 9,
+      "triangles": {
+        "lod0": 160812,
+        "lod1": 73068,
+        "lod2": 5412
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-academic",
+      "tier": "L2",
+      "buildings": 29,
+      "triangles": {
+        "lod0": 178732,
+        "lod1": 78396,
+        "lod2": 8232
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-dorms",
+      "tier": "L2",
+      "buildings": 17,
+      "triangles": {
+        "lod0": 404748,
+        "lod1": 182256,
+        "lod2": 10656
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l2-west-south",
+      "tier": "L2",
+      "buildings": 26,
+      "triangles": {
+        "lod0": 146760,
+        "lod1": 65574,
+        "lod2": 6618
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false,
+        "lod2": false
+      }
+    },
+    {
+      "id": "l3-city-east",
+      "tier": "L3",
+      "buildings": 72,
+      "triangles": {
+        "lod0": 42720,
+        "lod1": 6096
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false
+      }
+    },
+    {
+      "id": "l3-city-west",
+      "tier": "L3",
+      "buildings": 56,
+      "triangles": {
+        "lod0": 28068,
+        "lod1": 3372
+      },
+      "meshErrors": {
+        "lod0": false,
+        "lod1": false
+      }
+    }
+  ]
+}

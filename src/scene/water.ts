@@ -7,6 +7,7 @@ import { Collector, Y } from './ground';
 import { mergeAll, placedBox, polygonGeometry, ribbonGeometry, wallStripGeometry } from './meshUtils';
 import {
   createCopingMaterial,
+  createGrassMaterial,
   createMetalMaterial,
   createQuayStoneMaterial,
   createWaterMaterial,
@@ -84,16 +85,18 @@ export function createWater(): WaterResult {
   const nightEmissive: NightEmissive[] = [];
 
   const waterMat = createWaterMaterial();
-  const bedMat = new THREE.MeshStandardMaterial({ color: 0x22352c, roughness: 1 });
+  const bedMat = new THREE.MeshStandardMaterial({ color: 0x124459, roughness: 1 });
   const quayMat = createQuayStoneMaterial();
   const copingMat = createCopingMaterial();
+  const whiteStoneMat = new THREE.MeshStandardMaterial({ color: 0xedeae2, roughness: 0.72 });
+  const whiteCapMat = new THREE.MeshStandardMaterial({ color: 0xf5f3ed, roughness: 0.65 });
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb6b3ab, roughness: 0.88 });
   const steelMat = createMetalMaterial(0xcfd6dc, 0.3, 0.8);
   const darkSteelMat = createMetalMaterial(0x33383d, 0.45, 0.7);
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x9a6a45, roughness: 0.82 });
   const redWoodMat = new THREE.MeshStandardMaterial({ color: 0x777365, roughness: 0.9 });
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x77746d, roughness: 0.92, flatShading: true });
-  const islandGrassMat = new THREE.MeshStandardMaterial({ color: 0x587848, roughness: 0.98 });
+  const islandGrassMat = createGrassMaterial();
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f8f4b, roughness: 0.8, side: THREE.DoubleSide });
   const flowerMat = new THREE.MeshStandardMaterial({ color: 0xf5b5c8, roughness: 0.6 });
 
@@ -281,6 +284,7 @@ export function createWater(): WaterResult {
     col.add(waterMat, polygonGeometry(poly, [], WATER_Y-0.1));
     col.add(bedMat, polygonGeometry(poly, [], BED_Y));
     const blocked = (x: number, z: number) => net.onCorridor(x, z, 0.65);
+    const railBlocked = (x: number, z: number) => net.onCorridor(x, z, 1.6) || z < -168 || z > 290;
     for (const [index,bank] of banks.entries()) {
       const side = index === 0 ? 1 : -1;
       col.add(quayMat, wallStripGeometry(bank, BED_Y, Y.walk, 1.6));
@@ -290,6 +294,31 @@ export function createWater(): WaterResult {
         for (const edge of [-1,1]) {
           const face = offsetPolyline(run, edge * 0.43);
           col.add(copingMat, wallStripGeometry(face, Y.grass, Y.curbTop, 2));
+        }
+      }
+      if (label === '东上澳塘港') {
+        for (const run of clipRuns(copingLine, railBlocked)) {
+          for (let i = 0; i < run.length - 1; i++) {
+            const p = run[i];
+            const q = run[i + 1];
+            const segLen = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            if (segLen < 0.3) continue;
+            const rot = -Math.atan2(q[1] - p[1], q[0] - p[0]);
+            const mx = (p[0] + q[0]) * 0.5;
+            const mz = (p[1] + q[1]) * 0.5;
+            hard.add(whiteCapMat, placedBox(segLen + 0.04, 0.10, 0.14, mx, Y.curbTop + 0.88, mz, rot));
+            hard.add(whiteStoneMat, placedBox(segLen + 0.02, 0.08, 0.10, mx, Y.curbTop + 0.24, mz, rot));
+            hard.add(whiteStoneMat, placedBox(segLen + 0.02, 0.05, 0.06, mx, Y.curbTop + 0.56, mz, rot));
+            const posts = Math.max(1, Math.round(segLen / 2.8));
+            for (let k = 0; k <= posts; k++) {
+              if (k === posts && i < run.length - 2) continue;
+              const t = k / posts;
+              const px = p[0] + (q[0] - p[0]) * t;
+              const pz = p[1] + (q[1] - p[1]) * t;
+              hard.add(whiteStoneMat, placedBox(0.15, 0.90, 0.15, px, Y.curbTop + 0.45, pz, rot));
+              hard.add(whiteCapMat, placedBox(0.19, 0.06, 0.19, px, Y.curbTop + 0.92, pz, rot));
+            }
+          }
         }
       }
     }
@@ -328,13 +357,23 @@ export function createWater(): WaterResult {
         if (cityStyle) {
           hard.add(concreteMat, placedBox(len + 0.04, 0.95, 0.36, px, Y.walk + 0.475, pz, rot, 4, 2));
         } else {
-          const n = Math.max(2, Math.round(len / 1.8));
+          const n = Math.max(2, Math.round(len / 2.0));
           for (let k = 0; k <= n; k++) {
             const t = k / n;
-            hard.add(darkSteelMat, placedBox(0.08, 1.05, 0.08, a[0] + (c[0] - a[0]) * t + nx, Y.walk + 0.525, a[1] + (c[1] - a[1]) * t + nz, rot));
+            const pxPost = a[0] + (c[0] - a[0]) * t + nx;
+            const pzPost = a[1] + (c[1] - a[1]) * t + nz;
+            const isEnd = k === 0 || k === n;
+            if (isEnd) {
+              hard.add(whiteStoneMat, placedBox(0.34, 1.15, 0.34, pxPost, Y.walk + 0.575, pzPost, rot));
+              hard.add(whiteCapMat, placedBox(0.40, 0.08, 0.40, pxPost, Y.walk + 1.18, pzPost, rot));
+            } else {
+              hard.add(whiteStoneMat, placedBox(0.15, 1.02, 0.15, pxPost, Y.walk + 0.51, pzPost, rot));
+              hard.add(whiteCapMat, placedBox(0.19, 0.06, 0.19, pxPost, Y.walk + 1.04, pzPost, rot));
+            }
           }
-          hard.add(steelMat, placedBox(len, 0.09, 0.09, px, Y.walk + 1.05, pz, rot));
-          hard.add(steelMat, placedBox(len, 0.05, 0.05, px, Y.walk + 0.6, pz, rot));
+          hard.add(whiteCapMat, placedBox(len + 0.06, 0.11, 0.18, px, Y.walk + 1.02, pz, rot));
+          hard.add(whiteStoneMat, placedBox(len + 0.04, 0.10, 0.14, px, Y.walk + 0.24, pz, rot));
+          hard.add(darkSteelMat, placedBox(len, 0.05, 0.05, px, Y.walk + 0.62, pz, rot));
         }
         colliders.push({ cx: px, cz: pz, hx: len / 2, hz: 0.2, rotY: rot, maxY: Y.walk + 1.2, label: '桥栏杆' } satisfies ColliderObb);
       }

@@ -40,19 +40,50 @@ interface LoadedBuildingRecord {
 }
 
 function desiredLodForQuality(quality: QualityLevel, dist: number, tier: 'L1' | 'L2' | 'L3'): 'lod0' | 'lod1' | 'lod2' {
+  if (tier === 'L3') {
+    if (quality === 'low') return 'lod1';
+    if (quality === 'mid') return dist < 360 ? 'lod0' : 'lod1';
+    return dist < 560 ? 'lod0' : 'lod1';
+  }
   if (quality === 'low') {
     return dist < 180 && tier === 'L1' ? 'lod1' : 'lod2';
   }
   if (quality === 'mid') {
-    if (dist < 220) return 'lod0';
-    if (dist < 520) return 'lod1';
+    if (dist < (tier === 'L2' ? 280 : 220)) return 'lod0';
+    if (dist < (tier === 'L2' ? 560 : 520)) return 'lod1';
     return 'lod2';
   }
   // high
-  if (dist < 420) return 'lod0';
+  if (dist < (tier === 'L2' ? 460 : 420)) return 'lod0';
   if (dist < 780) return 'lod1';
   return 'lod2';
 }
+
+const SHARED_PBR_KEYS = new Set([
+  'red_brick',
+  'ochre_stucco',
+  'cream_plaster',
+  'dorm_plaster',
+  'slate_tile',
+  'red_gable',
+  'wenyuan_terracotta',
+  'xiafei_rust_clad',
+  'sandstone_tower',
+  'travertine_stone',
+  'dark_concrete',
+  'plinth_stone',
+  'dark_wood',
+  'window_glass',
+  'dark_brown_granite',
+  'city_wall_cool',
+]);
+
+const CITY_MAT_ALIAS: Record<string, string> = {
+  city_wall_warm: 'cream_plaster',
+  city_wall_brick: 'red_brick',
+  city_roof_dark: 'dark_concrete',
+  city_roof_red: 'red_gable',
+};
 
 /**
  * 本地自托管 GLB 建筑资产流式加载器（支持 Meshopt / Draco / KTX2 本地解码器）。
@@ -97,6 +128,20 @@ export function loadCampusGlbOverrides(options: {
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
 
   const records: LoadedBuildingRecord[] = [];
+  const texLoader = new THREE.TextureLoader();
+  const sharedTexCache = new Map<string, THREE.Texture>();
+  const getSharedTex = (url: string, color: boolean): THREE.Texture => {
+    let tex = sharedTexCache.get(url);
+    if (!tex) {
+      tex = texLoader.load(url);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      tex.anisotropy = 4;
+      sharedTexCache.set(url, tex);
+    }
+    return tex;
+  };
 
   const prepareLoadedScene = (root: THREE.Object3D): void => {
     root.traverse((obj) => {
@@ -108,7 +153,15 @@ export function loadCampusGlbOverrides(options: {
       for (const mat of mats) {
         if (!mat) continue;
         const std = mat as THREE.MeshStandardMaterial;
-        if (std.name && std.name.startsWith('window_glass')) {
+        const baseName = (std.name || '').replace(/\.\d+$/, '');
+        const texKey = SHARED_PBR_KEYS.has(baseName) ? baseName : CITY_MAT_ALIAS[baseName];
+        if (texKey && !std.map) {
+          std.map = getSharedTex(`./assets/textures/${texKey}_albedo.webp`, true);
+          std.normalMap = getSharedTex(`./assets/textures/${texKey}_normal.webp`, false);
+          std.color.setHex(0xffffff);
+          std.needsUpdate = true;
+        }
+        if (baseName.startsWith('window_glass')) {
           std.emissive = new THREE.Color('#ffe0a0');
           std.emissiveIntensity = 0;
           options.nightEmissive.push({ mat: std, nightIntensity: 0.42 });
@@ -127,7 +180,8 @@ export function loadCampusGlbOverrides(options: {
       if (disposed) return;
       prepareLoadedScene(gltf.scene);
       rec.loadedLods[lodKey] = gltf.scene;
-      const distThreshold = lodKey === 'lod0' ? 0 : lodKey === 'lod1' ? 240 : 520;
+      const distThreshold =
+        lodKey === 'lod0' ? 0 : lodKey === 'lod1' ? (rec.entry.tier === 'L3' ? 480 : 280) : 560;
       rec.lod.addLevel(gltf.scene, distThreshold);
       if (!rec.announced) {
         rec.announced = true;

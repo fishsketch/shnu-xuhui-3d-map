@@ -351,7 +351,7 @@ function createFacadeDetails(solid: Collector, group: THREE.Group, night: NightE
     }
   }
 
-  function add(b:OsmBuildingRaw, entrance:Frame, h:number, targetSolid: Collector = solid):void {
+  function add(b:OsmBuildingRaw, entrance:Frame, h:number, targetSolid: Collector = solid, skipWash = false):void {
     const tower = b.style==='tower-ivory' || b.style==='tower-brick';
     if (!tower && b.id!=='yijiao' && b.id!=='wenyuan') return;
     const loop = positiveWinding(b.polygon);
@@ -403,7 +403,7 @@ function createFacadeDetails(solid: Collector, group: THREE.Group, night: NightE
         targetSolid.add(ivory,frameBox(wall,wall.len,.42,1.08,0,h-.18,.38));
         targetSolid.add(joinery,frameBox(wall,wall.len+.5,.19,1.35,0,h+.10,.46));
         const n=Math.max(2,Math.round(wall.len/8));
-        flood(wall,wall.len,n,1.1,h-1.5,.17);
+        if (!skipWash) flood(wall,wall.len,n,1.1,h-1.5,.17);
       }
       return;
     }
@@ -431,25 +431,25 @@ function createFacadeDetails(solid: Collector, group: THREE.Group, night: NightE
           targetSolid.add(ivory,frameBox(f,9.55,.48,1.65,side*7.75,h+2.8,.26));
         }
         targetSolid.add(ivory,frameBox(f,7.45,.36,1.04,0,h+2.39,.21));
-        flood(f,f.len,7,base+.1,26,1);
+        if (!skipWash) flood(f,f.len,7,base+.1,26,1);
       } else if(f.len>26) {
         // 西四至西九长边的通长阳台、分户隔板和顶层开敞构架。
         const frameMat=b.style==='tower-ivory'?ivory:sandstone;
         const span=(n-2)*width;
         for(let i=1;i<n;i++) {
           const x=(i/n-.5)*f.len;
-          solid.add(frameMat,frameBox(f,.21,h-1,.93,x,(h+3.8)/2,.48));
+          targetSolid.add(frameMat,frameBox(f,.21,h-1,.93,x,(h+3.8)/2,.48));
         }
         for(let k=1;k<b.levels;k++){
           const y=PLINTH_H+k*FACADE_STYLES[b.style].floor;
-          solid.add(frameMat,frameBox(f,span+.37,.19,1.05,0,y,.5));
-          solid.add(slate,frameBox(f,span+.18,.088,.09,0,y+1.03,.93));
-          solid.add(b.style==='tower-brick'?brick:sandstone,frameBox(f,span+.2,.53,.11,0,y+.33,.92));
+          targetSolid.add(frameMat,frameBox(f,span+.37,.19,1.05,0,y,.5));
+          targetSolid.add(slate,frameBox(f,span+.18,.088,.09,0,y+1.03,.93));
+          targetSolid.add(b.style==='tower-brick'?brick:sandstone,frameBox(f,span+.2,.53,.11,0,y+.33,.92));
         }
-        solid.add(frameMat,frameBox(f,span+.7,.33,1.48,0,h+1.38,.39));
+        targetSolid.add(frameMat,frameBox(f,span+.7,.33,1.48,0,h+1.38,.39));
       } else if (f.len>10) {
-        solid.add(b.style==='tower-brick'?brick:ivory,frameBox(f,width*2,h-5,.42,0,(h+5)/2,.12));
-        for(let i=2;i<b.levels;i++)solid.add(window,frameBox(f,1.25,1.5,.22,0,2.2+i*3.05,.39));
+        targetSolid.add(b.style==='tower-brick'?brick:ivory,frameBox(f,width*2,h-5,.42,0,(h+5)/2,.12));
+        for(let i=2;i<b.levels;i++)targetSolid.add(window,frameBox(f,1.25,1.5,.22,0,2.2+i*3.05,.39));
       }
     }
   }
@@ -562,15 +562,46 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     'xiafei-theater',
     'concert-hall',
     'music-school',
+    'west-lib-main',
+    'west-lib-old',
+    'no5',
+    'west-conference',
+    'ball-gym',
+    'admin',
+    'erjiao',
+    'wujiao',
+    'liujiao',
+    'math-east',
+    'math-building',
+    'tihua-hall',
+    'xiangzhang',
+    'badminton-hall',
+    'sanjiao',
+    'sijiao',
+    'ziweiyuan',
+    'foreign-lang-north',
+    'foreign-south',
+    'liberal-arts-lab',
   ]);
   const isolatedCollectors = new Map<string, Collector>();
   const legacyVisualById = new Map<string, THREE.Group>();
-  const collectorFor = (id: string): Collector => {
-    if (!GLB_ISOLATED_IDS.has(id)) return shared;
-    let c = isolatedCollectors.get(id);
+  const l2ZoneFor = (b: OsmBuildingRaw): string => {
+    const cx = b.center[0];
+    const cz = b.center[1];
+    if (cx < 95) {
+      if (b.style === 'dorm' || b.style === 'canteen' || b.style === 'tower-ivory' || b.style === 'tower-brick') {
+        return 'l2-west-dorms';
+      }
+      return cz <= 15 ? 'l2-west-academic' : 'l2-west-south';
+    }
+    return b.style === 'dorm' || b.style === 'canteen' ? 'l2-east-dorms' : 'l2-east-academic';
+  };
+  const collectorFor = (b: OsmBuildingRaw): Collector => {
+    const key = GLB_ISOLATED_IDS.has(b.id) ? b.id : l2ZoneFor(b);
+    let c = isolatedCollectors.get(key);
     if (!c) {
       c = new Collector();
-      isolatedCollectors.set(id, c);
+      isolatedCollectors.set(key, c);
     }
     return c;
   };
@@ -646,7 +677,7 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     const named = b.named && !!poi;
 
     // 勒脚 / 台基：外扩 0.4 米
-    const targetCol = collectorFor(b.id);
+    const targetCol = collectorFor(b);
     const plinth = offsetPolygon(poly, b.id==='west-2-link' ? .1 : .4);
     const plinthMaterial = b.id === 'wenyuan' ? darkPlinthMat : plinthMat;
     targetCol.add(plinthMaterial, polygonGeometry(plinth, [], PLINTH_H));
@@ -682,7 +713,7 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
       // 南墙被 OSM 拆成三段，最长边的中点偏东。校方南入口凸出轮廓居中约 x=-135.5。
       [frame.x,frame.z]=at(frame,-4,0);
     }
-    details.add(b,frame,topY,targetCol);
+    details.add(b,frame,topY,targetCol,GLB_ISOLATED_IDS.has(b.id));
     const grand = b.partOf ? undefined : GRAND[b.id];
     let spawn: [number, number];
     if (b.id==='yijiao') {
@@ -804,7 +835,7 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
       const north = chooseEntrance(yijiao, buildings, net, lake, [-142, -36]);
       entrances.push(
         buildEntrance(
-          collectorFor('yijiao'),
+          collectorFor(yijiao),
           north,
           { doorW: 8, canopyW: 18, depth: 4.4, canopyY: 6.2, canopyThick: 1.1, columns: 4, pillarW: 0.9 },
           mats,

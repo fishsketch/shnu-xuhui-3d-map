@@ -22,6 +22,7 @@ import {
   createPaintMaterial,
   createPavingMaterial,
   createSidewalkMaterial,
+  createYellowPaintMaterial,
   LAYER,
   type AsphaltKind,
 } from './materials';
@@ -123,26 +124,155 @@ function aoRingGeometry(poly: Pt[], innerOffset: number, width: number): THREE.B
   return geo;
 }
 
-/** 在道路上按 z 值取横断面：中心点与右向单位向量 */
+/** 在道路上按 z 值精确线性插值取横断面：中心点、右向与切向单位向量 */
 function crossSection(road: PreparedRoad, z: number): { x: number; z: number; rx: number; rz: number; tx: number; tz: number } {
+  const c = road.center;
+  let bestSeg = -1;
+  let bestT = 0;
+  let bestScore = Infinity;
+  for (let i = 0; i < c.length - 1; i++) {
+    const z0 = c[i][1];
+    const z1 = c[i + 1][1];
+    if ((z0 - z) * (z1 - z) <= 0) {
+      const midZ = 0.5 * (z0 + z1);
+      const score = Math.abs(midZ - z);
+      if (score < bestScore) {
+        bestScore = score;
+        bestSeg = i;
+        const dz = z1 - z0;
+        bestT = Math.abs(dz) > 1e-6 ? Math.max(0, Math.min(1, (z - z0) / dz)) : 0.5;
+      }
+    }
+  }
+  if (bestSeg < 0) {
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < c.length; i++) {
+      const d = Math.abs(c[i][1] - z);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    bestSeg = Math.min(c.length - 2, Math.max(0, best === c.length - 1 ? best - 1 : best));
+    bestT = best === c.length - 1 ? 1 : 0;
+  }
+  const p0 = c[bestSeg];
+  const p1 = c[bestSeg + 1];
+  const x = p0[0] + (p1[0] - p0[0]) * bestT;
+  const pz = p0[1] + (p1[1] - p0[1]) * bestT;
+  let tx = p1[0] - p0[0];
+  let tz = p1[1] - p0[1];
+  const len = Math.hypot(tx, tz) || 1;
+  tx /= len;
+  tz /= len;
+  return { x, z: pz, rx: -tz, rz: tx, tx, tz };
+}
+
+/** 射线 (ox, oz) + s * (dx, dz) 与道路中心线的精确交点 */
+function intersectRayWithRoad(
+  ox: number,
+  oz: number,
+  dx: number,
+  dz: number,
+  road: PreparedRoad
+): { x: number; z: number; rx: number; rz: number; tx: number; tz: number } | null {
+  const c = road.center;
+  let best: { s: number; x: number; z: number; tx: number; tz: number } | null = null;
+  for (let i = 0; i < c.length - 1; i++) {
+    const p0 = c[i];
+    const p1 = c[i + 1];
+    const sx = p1[0] - p0[0];
+    const sz = p1[1] - p0[1];
+    const denom = dx * sz - dz * sx;
+    if (Math.abs(denom) < 1e-8) continue;
+    const rx = p0[0] - ox;
+    const rz = p0[1] - oz;
+    const s = (rx * sz - rz * sx) / denom;
+    const u = (rx * dz - rz * dx) / denom;
+    if (u < -1e-4 || u > 1.0001) continue;
+    if (!best || Math.abs(s) < Math.abs(best.s)) {
+      const len = Math.hypot(sx, sz) || 1;
+      best = { s, x: p0[0] + sx * u, z: p0[1] + sz * u, tx: sx / len, tz: sz / len };
+    }
+  }
+  if (!best) return null;
+  return { x: best.x, z: best.z, rx: -best.tz, rz: best.tx, tx: best.tx, tz: best.tz };
+}
+
+/** 道路在给定点处的单位切向 */
+function roadTangentAt(road: PreparedRoad, x: number, z: number): [number, number] {
+  const c = road.center;
   let best = 0;
   let bestD = Infinity;
-  for (let i = 0; i < road.center.length; i++) {
-    const d = Math.abs(road.center[i][1] - z);
+  for (let i = 0; i < c.length - 1; i++) {
+    const ax = c[i][0], az = c[i][1];
+    const bx = c[i + 1][0], bz = c[i + 1][1];
+    const dx = bx - ax, dz = bz - az;
+    const l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const d = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
     if (d < bestD) {
       bestD = d;
       best = i;
     }
   }
-  const p = road.center[best];
-  const prev = road.center[Math.max(0, best - 1)];
-  const next = road.center[Math.min(road.center.length - 1, best + 1)];
-  let tx = next[0] - prev[0];
-  let tz = next[1] - prev[1];
+  const tx = c[best + 1][0] - c[best][0];
+  const tz = c[best + 1][1] - c[best][1];
   const len = Math.hypot(tx, tz) || 1;
-  tx /= len;
-  tz /= len;
-  return { x: p[0], z: p[1], rx: -tz, rz: tx, tx, tz };
+  return [tx / len, tz / len];
+}
+
+/** 两条带状道路交叉区域的精确平行四边形沥青补片，边线严格贴合路缘不溢出人行道 */
+function parallelogramPatchGeometry(
+  x: number,
+  z: number,
+  tA: [number, number],
+  hA: number,
+  tB: [number, number],
+  hB: number,
+  y: number,
+  tile = 6
+): THREE.BufferGeometry {
+  const cross = tA[0] * tB[1] - tA[1] * tB[0];
+  const invSin = Math.min(1.85, 1 / Math.max(0.25, Math.abs(cross)));
+  const u: Pt = [tA[0] * hB * invSin, tA[1] * hB * invSin];
+  const v: Pt = [tB[0] * hA * invSin, tB[1] * hA * invSin];
+  const rawCorners: Pt[] = [
+    [x - u[0] - v[0], z - u[1] - v[1]],
+    [x + u[0] - v[0], z + u[1] - v[1]],
+    [x + u[0] + v[0], z + u[1] + v[1]],
+    [x - u[0] + v[0], z - u[1] + v[1]],
+  ];
+  // Ensure CCW winding for +Y upward normal
+  const p0 = rawCorners[0], p1 = rawCorners[1], p2 = rawCorners[2];
+  const area2 = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p1[1] - p0[1]) * (p2[0] - p0[0]);
+  const c = area2 < 0 ? rawCorners : [rawCorners[0], rawCorners[3], rawCorners[2], rawCorners[1]];
+  const pos = new Float32Array([
+    c[0][0], y, c[0][1],
+    c[1][0], y, c[1][1],
+    c[2][0], y, c[2][1],
+    c[0][0], y, c[0][1],
+    c[2][0], y, c[2][1],
+    c[3][0], y, c[3][1],
+  ]);
+  const nor = new Float32Array([
+    0, 1, 0, 0, 1, 0, 0, 1, 0,
+    0, 1, 0, 0, 1, 0, 0, 1, 0,
+  ]);
+  const uv = new Float32Array([
+    c[0][0] / tile, c[0][1] / tile,
+    c[1][0] / tile, c[1][1] / tile,
+    c[2][0] / tile, c[2][1] / tile,
+    c[0][0] / tile, c[0][1] / tile,
+    c[2][0] / tile, c[2][1] / tile,
+    c[3][0] / tile, c[3][1] / tile,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
 }
 
 export function createGround(): GroundResult {
@@ -163,6 +293,7 @@ export function createGround(): GroundResult {
   const footwayMat = createSidewalkMaterial('footway', 2.8);
   const curbMat = createCurbMaterial();
   const paintMat = createPaintMaterial();
+  const yellowPaintMat = createYellowPaintMaterial();
   const wallBrickMat = createBoundaryBrickMaterial();
   const copingMat = createCopingMaterial();
   const railMat = createMetalMaterial(0x2b2f33, 0.4, 0.75);
@@ -184,7 +315,8 @@ export function createGround(): GroundResult {
   for(const [type,mat] of Object.entries(asphalt))mat.name='路面/'+type;
   for(const [type,mat] of Object.entries(junction))mat.name='路口/'+type;
   const bumpMat = new THREE.MeshStandardMaterial({ color: 0xe3b32c, roughness: 0.6 });
-  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x3f6b34, roughness: 0.95 });
+  const hedgeMat = new THREE.MeshStandardMaterial({ color: 0x2d6b28, roughness: 0.95 });
+  const hedgeLightMat = new THREE.MeshStandardMaterial({ color: 0x448836, roughness: 0.92 });
   const aoRingMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -365,14 +497,29 @@ export function createGround(): GroundResult {
       col.add(footwayMat, discGeometry(j.x, j.z, j.radius, Y.footway+.004, 20, 2));
       continue;
     }
+    const vehRoads = j.roadIds
+      .map((id) => net.byId.get(id))
+      .filter((r): r is PreparedRoad => Boolean(r && r.def.kind !== 'walk'));
     let top: AsphaltKind = 'plain';
-    for (const id of j.roadIds) {
-      const r = net.byId.get(id);
-      if (!r || r.def.kind === 'walk') continue;
+    for (const r of vehRoads) {
       const k = asphaltKind(r);
       if (kindRank.indexOf(k) > kindRank.indexOf(top)) top = k;
     }
-    col.add(junction[top], discGeometry(j.x, j.z, j.radius, Y.road, 36, 6));
+    if (vehRoads.length === 1) {
+      col.add(junction[top], discGeometry(j.x, j.z, vehRoads[0].half, Y.road, 24, 6));
+    } else if (vehRoads.length === 2) {
+      const [rA, rB] = vehRoads;
+      const tA = roadTangentAt(rA, j.x, j.z);
+      const tB = roadTangentAt(rB, j.x, j.z);
+      const sinT = Math.abs(tA[0] * tB[1] - tA[1] * tB[0]);
+      if (sinT > 0.35) {
+        col.add(junction[top], parallelogramPatchGeometry(j.x, j.z, tA, rA.half + 0.02, tB, rB.half + 0.02, Y.road, 6));
+      } else {
+        col.add(junction[top], discGeometry(j.x, j.z, Math.min(rA.half, rB.half) - 0.02, Y.road, 28, 6));
+      }
+    } else {
+      col.add(junction[top], discGeometry(j.x, j.z, j.radius, Y.road, 36, 6));
+    }
   }
 
   // ---------- 6. 桂林路中央绿化隔离带 + 护栏 ----------
@@ -398,7 +545,7 @@ export function createGround(): GroundResult {
           col.add(curbMat, curbGeometry(line, CURB_WIDTH, Y.road, Y.curbTop, Y.road, (side < 0 ? 1 : -1) as 1 | -1));
         }
         col.add(hedgeMat, variableRibbonGeometry(center, widths.map((w) => Math.max(0.2, w)), [0], Y.curbTop + 0.02, 6));
-        // 中央护栏：立柱 + 两道横杆
+        // 中央护栏：立柱 + 两道横杆 + 3D 整形绿篱灌木
         for (let i = 0; i < center.length; i++) {
           hard.add(railMat, placedBox(0.1, 1.0, 0.1, center[i][0], Y.curbTop + 0.5, center[i][1]));
           if (i === 0) continue;
@@ -406,9 +553,19 @@ export function createGround(): GroundResult {
           const q = center[i];
           const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
           const rot = -Math.atan2(q[1] - p[1], q[0] - p[0]);
-          colliders.push({cx:(p[0]+q[0])/2,cz:(p[1]+q[1])/2,hx:len/2,hz:.12,rotY:rot,maxY:1.18,label:'桂林路中央护栏'});
+          const mx = (p[0] + q[0]) / 2;
+          const mz = (p[1] + q[1]) / 2;
+          const mw = Math.max(0.45, Math.min(run[i].w - 0.65, 1.35));
+          hard.add(hedgeMat, placedBox(len + 0.04, 0.42, mw, mx, Y.curbTop + 0.21, mz, rot));
+          if (i % 2 === 1) {
+            const bush = new THREE.DodecahedronGeometry(0.48, 1);
+            bush.scale(1.1, 0.72, 1.1);
+            bush.translate(mx, Y.curbTop + 0.46, mz);
+            hard.add(hedgeLightMat, bush);
+          }
+          colliders.push({cx:mx,cz:mz,hx:len/2,hz:.12,rotY:rot,maxY:1.18,label:'桂林路中央护栏'});
           for (const h of [0.55, 0.95]) {
-            hard.add(whiteRailMat, placedBox(len, 0.12, 0.07, (p[0] + q[0]) / 2, Y.curbTop + h, (p[1] + q[1]) / 2, rot));
+            hard.add(whiteRailMat, placedBox(len, 0.12, 0.07, mx, Y.curbTop + h, mz, rot));
           }
         }
       }
@@ -418,7 +575,7 @@ export function createGround(): GroundResult {
       const run: MedianSample[] = [];
       for (let z = -344; z <= 376; z += 4) {
         const a = crossSection(roadA, z);
-        const b = crossSection(roadB, z);
+        const b = intersectRayWithRoad(a.x, a.z, -a.rx, -a.rz, roadB) ?? crossSection(roadB, z);
         const w = Math.hypot(a.x - b.x, a.z - b.z) - roadA.half - roadB.half;
         const inGap = MEDIAN_GAPS.some(([z0, z1]) => z > z0 && z < z1);
         if (w < 1.0 || inGap) {
@@ -431,37 +588,160 @@ export function createGround(): GroundResult {
     }
   }
 
-  // ---------- 7. 人行横道 ----------
+  // ---------- 7. 人行横道、停止线、隔离带黄线与导向箭头 ----------
   {
     const roadA = net.byId.get('guilin-w');
     const roadB = net.byId.get('guilin-e');
+    const addLaneArrow = (cx: number, cz: number, tx: number, tz: number, hasRightTurn: boolean) => {
+      const rx = -tz;
+      const rz = tx;
+      const y = Y.road + 0.006;
+      // 主干箭杆
+      col.add(
+        paintMat,
+        ribbonGeometry(
+          [
+            [cx - tx * 1.6, cz - tz * 1.6],
+            [cx + tx * 1.6, cz + tz * 1.6],
+          ],
+          0.22,
+          0,
+          y,
+          3.2
+        )
+      );
+      // 直行箭头三角
+      const tipX = cx + tx * 2.55;
+      const tipZ = cz + tz * 2.55;
+      const baseX = cx + tx * 1.45;
+      const baseZ = cz + tz * 1.45;
+      const head = new THREE.BufferGeometry();
+      head.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [
+            tipX, y, tipZ,
+            baseX - rx * 0.36, y, baseZ - rz * 0.36,
+            baseX + rx * 0.36, y, baseZ + rz * 0.36,
+          ],
+          3
+        )
+      );
+      head.computeVertexNormals();
+      col.add(paintMat, head);
+      if (hasRightTurn) {
+        // 右转分支
+        col.add(
+          paintMat,
+          ribbonGeometry(
+            [
+              [cx + tx * 0.1, cz + tz * 0.1],
+              [cx + tx * 0.1 + rx * 0.85, cz + tz * 0.1 + rz * 0.85],
+            ],
+            0.18,
+            0,
+            y,
+            1.0
+          )
+        );
+        const rTipX = cx + tx * 0.1 + rx * 1.35;
+        const rTipZ = cz + tz * 0.1 + rz * 1.35;
+        const rBaseX = cx + tx * 0.1 + rx * 0.78;
+        const rBaseZ = cz + tz * 0.1 + rz * 0.78;
+        const rHead = new THREE.BufferGeometry();
+        rHead.setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(
+            [
+              rTipX, y, rTipZ,
+              rBaseX + tx * 0.28, y, rBaseZ + tz * 0.28,
+              rBaseX - tx * 0.28, y, rBaseZ - tz * 0.28,
+            ],
+            3
+          )
+        );
+        rHead.computeVertexNormals();
+        col.add(paintMat, rHead);
+      }
+    };
+
     if (roadA && roadB) {
       for (const z of ZEBRA_CROSSING_Z) {
         const a = crossSection(roadA, z);
-        const b = crossSection(roadB, z);
+        // 垂直于 guilin-w 的横穿方向（指向东侧 guilin-e）
+        const ux = -a.rx;
+        const uz = -a.rz;
+        const b = intersectRayWithRoad(a.x, a.z, ux, uz, roadB) ?? crossSection(roadB, z);
         const ax = a.x + a.rx * (roadA.half - 0.15);
         const az = a.z + a.rz * (roadA.half - 0.15);
         const bx = b.x + b.rx * (roadB.half - 0.15);
         const bz = b.z + b.rz * (roadB.half - 0.15);
         const span = Math.hypot(bx - ax, bz - az);
-        const ux = (bx - ax) / span;
-        const uz = (bz - az) / span;
-        for (let s = 0.3; s + 0.45 < span; s += 0.9) {
-          const cx = ax + ux * (s + 0.225);
-          const cz = az + uz * (s + 0.225);
+        const cxDirX = (bx - ax) / span;
+        const cxDirZ = (bz - az) / span;
+        for (let s = 0.28; s + 0.48 < span; s += 0.92) {
+          const cx = ax + cxDirX * (s + 0.24);
+          const cz = az + cxDirZ * (s + 0.24);
           col.add(
             paintMat,
             ribbonGeometry(
               [
-                [cx - a.tx * 2.3, cz - a.tz * 2.3],
-                [cx + a.tx * 2.3, cz + a.tz * 2.3],
+                [cx - a.tx * 2.5, cz - a.tz * 2.5],
+                [cx + a.tx * 2.5, cz + a.tz * 2.5],
               ],
-              0.45,
+              0.48,
               0,
               Y.road + 0.006,
-              4.6
+              5.0
             )
           );
+        }
+        // 上游白色停止线（与斑马线严格平行，各退让 3.5 米）
+        for (const [road, sec] of [
+          [roadA, a],
+          [roadB, b],
+        ] as const) {
+          const sx = sec.x - sec.tx * 3.5;
+          const sz = sec.z - sec.tz * 3.5;
+          col.add(
+            paintMat,
+            ribbonGeometry(
+              [
+                [sx - sec.rx * (road.half - 0.25), sz - sec.rz * (road.half - 0.25)],
+                [sx + sec.rx * (road.half - 0.25), sz + sec.rz * (road.half - 0.25)],
+              ],
+              0.42,
+              0,
+              Y.road + 0.006,
+              road.half * 2
+            )
+          );
+        }
+      }
+
+      // 桂林路中央隔离带内侧黄色边缘线（沿精确偏移折线生成，避开路口断口）
+      for (const road of [roadA, roadB]) {
+        const innerLine = offsetPolyline(road.center, -(road.half - 0.22));
+        const innerRuns = clipPolylineOutside(
+          innerLine,
+          (_x, z) => z < -340 || z > 310 || MEDIAN_GAPS.some(([z0, z1]) => z > z0 - 2 && z < z1 + 2),
+          1.0,
+          0.2
+        );
+        for (const rLine of innerRuns) {
+          if (rLine.length < 2) continue;
+          col.add(yellowPaintMat, ribbonGeometry(rLine, 0.16, 0, Y.road + 0.005, 8));
+        }
+      }
+
+      // 桂林路双向车道直行/右转导向箭头
+      for (const z of [-265, -112, -80, 12, 72, 145, 225, 275]) {
+        if (ZEBRA_CROSSING_Z.some((zz) => Math.abs(z - zz) < 12)) continue;
+        if (MEDIAN_GAPS.some(([z0, z1]) => z > z0 - 4 && z < z1 + 4)) continue;
+        for (const road of [roadA, roadB]) {
+          const sec = crossSection(road, z);
+          addLaneArrow(sec.x - sec.rx * 1.85, sec.z - sec.rz * 1.85, sec.tx, sec.tz, false);
+          addLaneArrow(sec.x + sec.rx * 1.85, sec.z + sec.rz * 1.85, sec.tx, sec.tz, true);
         }
       }
     }

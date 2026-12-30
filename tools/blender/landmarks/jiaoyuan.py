@@ -116,9 +116,10 @@ def build_jiaoyuan_main(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mat
         )
     build_flat_roof_into_bm(bm, pts, pod_h, mats["trim"], mats["roof_flat"], mats["trim"], detail_level)
 
-    # 2. North-West 12F High-Rise Tower (A座) rising on the north wing of jiaoyuan
-    # In local Blender coords around [224.83, 28.21], north bar spans x: -33.5..+9.2, y: +19.2..+29.9
-    tw_poly = [(-33.4, 19.2), (9.1, 19.2), (9.1, 29.8), (-33.4, 29.8)]
+    # 2. North-West 12F High-Rise Tower (A座) rising on the exact rotated north wing of jiaoyuan
+    import math
+    tw_poly = ensure_ccw([(-33.50, 19.44), (9.12, 19.19), (9.18, 29.63), (-33.48, 29.88)])
+    tw_ang = math.atan2(19.19 - 19.44, 9.12 - (-33.50))  # ~ -0.0059 rad
     extrude_polygon_to_bm(bm, tw_poly, pod_h, tw_h, mats["sandstone"])
     tw_levels = 5  # upper 5 floors above podium
     tw_fh = (tw_h - pod_h) / tw_levels
@@ -136,11 +137,12 @@ def build_jiaoyuan_main(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mat
             ground_brick=False,
             detail_level=detail_level,
         )
-    # Tower cornice & stepped elevator crown
-    add_box_to_bm(bm, -12.15, 24.5, tw_h + 0.35, 43.2, 11.4, 0.70, 0.0, mats["trim"])
-    add_box_to_bm(bm, -12.15, 24.5, tw_h + 0.05, 41.8, 10.0, 0.10, 0.0, mats["roof_flat"])
-    add_box_to_bm(bm, -12.15, 24.5, tw_h + (tw_crown - tw_h) * 0.5, 16.5, 6.2, tw_crown - tw_h, 0.0, mats["sandstone"])
-    add_box_to_bm(bm, -12.15, 24.5, tw_crown + 0.22, 17.4, 7.0, 0.44, 0.0, mats["trim"])
+    # Tower cornice & stepped elevator crown aligned to tw_ang
+    tw_cx, tw_cy = -12.17, 24.54
+    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + 0.35, 43.2, 11.1, 0.70, tw_ang, mats["trim"])
+    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + 0.05, 41.8, 9.8, 0.10, tw_ang, mats["roof_flat"])
+    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + (tw_crown - tw_h) * 0.5, 16.5, 6.2, tw_crown - tw_h, tw_ang, mats["sandstone"])
+    add_box_to_bm(bm, tw_cx, tw_cy, tw_crown + 0.22, 17.4, 7.0, 0.44, tw_ang, mats["trim"])
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"jiaoyuan_{detail_level}")

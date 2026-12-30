@@ -69,9 +69,10 @@ def bake_ao_on_object(
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.018)
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    # Restore primary UVMap as active for albedo/roughness/normal sampling
+    # Restore primary UVMap as active & active_render for albedo/roughness/normal sampling
     if "UVMap" in me.uv_layers:
         me.uv_layers.active = me.uv_layers["UVMap"]
+        me.uv_layers["UVMap"].active_render = True
 
     img_name = f"{obj.name}_ao"
     if img_name in bpy.data.images:
@@ -79,8 +80,9 @@ def bake_ao_on_object(
     ao_img = bpy.data.images.new(img_name, width=tex_size, height=tex_size, alpha=False)
     ao_img.colorspace_settings.name = "Non-Color"
 
-    # Temporarily place an unselected target Image Texture node in each material for Cycles bake
-    temp_nodes: list[tuple[bpy.types.Material, bpy.types.Node]] = []
+    # Temporarily detach image refs on sign_* materials so Cycles AO bake
+    # never treats sign_*.png as a bake target, then restore right after bake.
+    saved_sign_images: list[tuple[bpy.types.Node, bpy.types.Image]] = []
     for slot in obj.material_slots:
         mat = slot.material
         if not mat or not mat.use_nodes:
@@ -88,6 +90,20 @@ def bake_ao_on_object(
         nodes = mat.node_tree.nodes
         for n in nodes:
             n.select = False
+        if mat.name.startswith("sign_"):
+            nodes.active = None
+            for n in nodes:
+                if n.type == "TEX_IMAGE" and n.image is not None:
+                    saved_sign_images.append((n, n.image))
+                    n.image = None
+
+    # Temporarily place an active target Image Texture node in each non-sign material for Cycles bake
+    temp_nodes: list[tuple[bpy.types.Material, bpy.types.Node]] = []
+    for slot in obj.material_slots:
+        mat = slot.material
+        if not mat or not mat.use_nodes or mat.name.startswith("sign_"):
+            continue
+        nodes = mat.node_tree.nodes
         bake_node = nodes.new("ShaderNodeTexImage")
         bake_node.image = ao_img
         bake_node.select = True
@@ -95,6 +111,9 @@ def bake_ao_on_object(
         temp_nodes.append((mat, bake_node))
 
     bpy.ops.object.bake(type="AO", margin=4, use_clear=True)
+
+    for node, img in saved_sign_images:
+        node.image = img
 
     # Remove temporary bake target nodes and wire final AO into materials
     for mat, bake_node in temp_nodes:
@@ -113,8 +132,11 @@ def export_object_glb(obj: bpy.types.Object, out_path: Path) -> int:
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
-    # Count triangles
+    # Ensure primary box UVs exist and validate mesh topology
     me = obj.data
+    if not me.uv_layers:
+        apply_box_uv_meters(obj, meters_per_tile=2.4)
+    me.validate(verbose=False)
     me.calc_loop_triangles()
     tri_count = len(me.loop_triangles)
 

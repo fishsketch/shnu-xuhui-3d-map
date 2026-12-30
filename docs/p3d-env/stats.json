@@ -1,0 +1,157 @@
+{
+  "errors": [],
+  "midOverview": {
+    "frameMs": 6,
+    "calls": 291,
+    "triangles": 1112355,
+    "bootMs": 5115
+  },
+  "treeCount": 2205,
+  "views": [
+    {
+      "file": "web-central-25d.png",
+      "quality": "high",
+      "view": [
+        22,
+        118,
+        88,
+        122,
+        -42
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 173,
+        "triangles": 1837657,
+        "bootMs": 8854
+      },
+      "pngBytes": 1499884
+    },
+    {
+      "file": "web-gate-guilin.png",
+      "quality": "high",
+      "view": [
+        60,
+        38,
+        10,
+        100,
+        -46
+      ],
+      "stats": {
+        "frameMs": 4,
+        "calls": 125,
+        "triangles": 1755777,
+        "bootMs": 8854
+      },
+      "pngBytes": 1343408
+    },
+    {
+      "file": "web-yijiao-front.png",
+      "quality": "high",
+      "view": [
+        -112,
+        22,
+        34,
+        -150,
+        -30
+      ],
+      "stats": {
+        "frameMs": 4,
+        "calls": 123,
+        "triangles": 1717900,
+        "bootMs": 8854
+      },
+      "pngBytes": 839543
+    },
+    {
+      "file": "web-wenyuan.png",
+      "quality": "high",
+      "view": [
+        300,
+        42,
+        -60,
+        235,
+        -140
+      ],
+      "stats": {
+        "frameMs": 3,
+        "calls": 104,
+        "triangles": 1737465,
+        "bootMs": 8854
+      },
+      "pngBytes": 1234873
+    },
+    {
+      "file": "web-lake-pavilion.png",
+      "quality": "high",
+      "view": [
+        300,
+        46,
+        78,
+        300,
+        -14
+      ],
+      "stats": {
+        "frameMs": 4,
+        "calls": 131,
+        "triangles": 1807229,
+        "bootMs": 8854
+      },
+      "pngBytes": 1075188
+    },
+    {
+      "file": "web-east-aerial.png",
+      "quality": "high",
+      "view": [
+        85,
+        185,
+        220,
+        235,
+        10
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 193,
+        "triangles": 1851266,
+        "bootMs": 8854
+      },
+      "pngBytes": 1413071
+    },
+    {
+      "file": "web-overview.png",
+      "quality": "high",
+      "view": [
+        -10,
+        710,
+        685,
+        -10,
+        20
+      ],
+      "stats": {
+        "frameMs": 2,
+        "calls": 300,
+        "triangles": 1887815,
+        "bootMs": 8854
+      },
+      "pngBytes": 1093300
+    },
+    {
+      "file": "web-night-gate.png",
+      "quality": "mid",
+      "time": "night",
+      "view": [
+        60,
+        38,
+        10,
+        100,
+        -46
+      ],
+      "stats": {
+        "frameMs": 1,
+        "calls": 125,
+        "triangles": 1067013,
+        "bootMs": 8138
+      },
+      "pngBytes": 1079082
+    }
+  ]
+}
