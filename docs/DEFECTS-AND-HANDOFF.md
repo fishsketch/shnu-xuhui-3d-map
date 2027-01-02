@@ -1,6 +1,13 @@
 # 上师大徐汇 3D 地图 · 下一位 Agent 执行指南
 
-**2027-01-02 接手基线 · v1.6 已完成（七大地标街景级 Blender Cycles AO 重建 + 庭院停放车辆与微景观），以下为建议的 v1.7 任务。**
+**2027-01-02 接手基线 · v2.0 已完成（全校道路标线、贴路缘行道树、开敞草坪与 4 处标志性景观岛街景校准），以下为后续建议。**
+
+## v2.0 已完成项（详见 [docs/v2.0-roads-trees/README.md](v2.0-roads-trees/README.md) 与 [compare.html](v2.0-roads-trees/compare.html)）
+
+- **道路、标线与新增广场**：新增体化楼南侧法桐步道 `tihua-approach`（`[-230.8,-63.6] → [-234.3,-83.8]`）与 4 处实证广场（`plaza-liujiao`、`plaza-admin-court`、`plaza-bowen`、`plaza-wujiao`）；将校内 `main` 道路中线直接改为黄色虚线（`materials.ts`），消除白黄重影。
+- **全校行道树街景化校准**：`environment.ts` 按 20 处全景校准 22 条主干道树种与株距（悬铃木/香樟/银杏/樱花），贴路缘种植并遵守 `walkSides` 与分隔带方向，新增齐平花岗岩树池石框 `pitCurbMesh`，扩展 `vergeStreet` 覆盖 8 条支路及 `tihua-approach`，保留文苑大草坪与教师群雕等 6 处开敞禁种区，并强制零树干压路面。树木总量 `2,891` + `52` 垂柳（原 `2,207`），三档树冠零穿模。
+- **4 处标志性景观岛**：综合办公楼大圆形花坛环岛（240 簇万寿菊 + 绿叶垫 + 苏铁）、桂林路正门东侧河滨花坛岛、六教南庭院 4 座环纹海枣树池（三段式下垂羽叶）、博文楼前 4 座木条纹花箱（alpha 镂空盆景灌木）。
+- **回归门禁**：`validate` **0 冲突**（129 条道路 / 178 处路口），`check:scene` **`failures: []`**（含零树干压路面、环岛碰撞、`tihua-approach` 通行性、390 条路线），`徐汇3D地图-单文件.html`（**5.57 MB**）严格断网 `glError: 0, blockedExternal: []`。
 
 ## v1.6 已完成项（详见 [docs/v1.6-heroes/README.md](v1.6-heroes/README.md) 与 [compare.html](v1.6-heroes/compare.html)）
 

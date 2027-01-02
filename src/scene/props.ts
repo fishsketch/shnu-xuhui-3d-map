@@ -9,6 +9,7 @@ import { Collector, Y } from './ground';
 import { mergeAll, placedBox, placedCylinder } from './meshUtils';
 import {
   createBoundaryBrickMaterial,
+  createFoliageMaterial,
   createLampHeadMaterial,
   createLightPoolTexture,
   createMetalMaterial,
@@ -774,6 +775,28 @@ export function createProps(): PropsResult {
       const lm = new THREE.Mesh(lineG, stallLineMat);
       lm.matrixAutoUpdate = false;
       group.add(lm);
+    }
+    // 博文楼前木条花箱与分层景观灌木（参考全景 64289/left.jpg，使用 alpha 镂空枝叶材质）
+    const planterWood = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.85 });
+    const bonsaiMat = createFoliageMaterial();
+    bonsaiMat.vertexColors = false;
+    bonsaiMat.alphaTest = 0.22;
+    bonsaiMat.color.setHex(0x3b7332);
+    bonsaiMat.map!.repeat.set(1.2, 1.2);
+    bonsaiMat.bumpMap!.repeat.set(1.2, 1.2);
+    const bowenRot = 0.186;
+    for (const [px, pz] of [[-318.0, 0.2], [-309.5, -1.4], [-298.0, -3.5], [-289.0, -5.2]] as Array<[number, number]>) {
+      if (!pointFree(px, pz)) continue;
+      solid.add(planterWood, placedBox(1.32, 0.82, 1.32, px, Y.paving + 0.41, pz, bowenRot));
+      solid.add(darkStoneMat, placedBox(1.40, 0.08, 1.40, px, Y.paving + 0.84, pz, bowenRot));
+      solid.add(woodMat, placedCylinder(0.08, 0.10, 0.85, px, Y.paving + 0.84, pz, 6));
+      for (const [yy, rr] of [[1.15, 0.56], [1.48, 0.44], [1.74, 0.30]]) {
+        const g = new THREE.IcosahedronGeometry(rr, 1);
+        g.scale(1.22, 0.52, 1.22).translate(px, Y.paving + yy, pz);
+        solid.add(bonsaiMat, g);
+      }
+      colliders.push(obb(px, pz, 0.72, 0.72, bowenRot, 1.9, '博文楼花箱'));
+      footprints.push({ cx: px, cz: pz, hx: 0.9, hz: 0.9, rotY: bowenRot });
     }
   }
 

@@ -289,7 +289,12 @@ export function createAsphaltMaterial(
     ctx.fillStyle = color;
     ctx.fillRect(u * W - lineW(m) * 0.5, 0, lineW(m), (dash / tileLength) * H);
   };
-  if (kind === 'main' || kind === 'city') {
+  if (kind === 'main') {
+    // 校内主干道采用黄色虚线中线（参考全景 64288/right.jpg），避免与叠加标线重叠
+    solid(0.045, 0.15, white);
+    solid(0.955, 0.15, white);
+    dashed(0.5, 0.15, 4, yellow);
+  } else if (kind === 'city') {
     dashed(0.5, 0.15, 4, white);
     solid(0.045, 0.15, white);
     solid(0.955, 0.15, white);

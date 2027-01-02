@@ -99,6 +99,13 @@
   check(!c.canStandAt(-164.8,-151.8,.4),'二教门前圆形花坛漏碰撞');
   check(c.canStandAt(-160.6,-151.8,.4) && c.canStandAt(-169.0,-151.8,.4),'二教门前圆形花坛两侧受阻');
   check(!c.canStandAt(-55,60,.4),'中日友好园小湖缺少水面阻挡');
+  // v2.0 街景路网与行道树校验：零树干落于车行沥青、综合办公楼花坛环岛阻挡、体化楼法桐步道可达
+  for (const s of environment.vegetationSpots) {
+    check(!net.onAsphalt(s.x,s.z,.25),'树干落在车行路面',s.x,s.z,s.kind);
+  }
+  check(!c.canStandAt(42.0,81.0,.4),'综合办公楼圆形花坛漏碰撞');
+  check(c.canStandAt(36.5,81.0,.4) && c.canStandAt(47.5,81.0,.4),'综合办公楼圆形花坛两侧受阻');
+  passable('体化楼南侧法桐步道',[[-230.8,-63.6],[-234.3,-83.8]],false);
   check(c.clearanceAt(205,4)>43,'教苑楼 A 座缺少高层碰撞');
   check(!c.canStandAt(205.2,20.65,.4) && !c.canStandAt(-296,-131.2,.4),'花台漏碰撞');
   result.landmarkPassages=3;

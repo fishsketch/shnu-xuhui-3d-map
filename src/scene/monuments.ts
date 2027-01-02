@@ -463,4 +463,123 @@ export function buildMonuments(shared:Collector, blocks:Collider[]):void {
     }
     block('为人师表绿篱',0,.55,12.5,5.1,2.32);
   }
+
+  // ---------- v2.0 街景实证标志性路侧景观岛（64282/left, 64284/left, 64283/left,back） ----------
+  {
+    const gr = makeRng(2027020);
+    const tileBeige = surface(0xc8ad86);
+    const seamDark = surface(0x8c7050);
+    const capPink = surface(0xc6aba0);
+    const boxGreen = tintedFoliage(0x3a6e2d);
+    const cedarMat = tintedFoliage(0x285430);
+    const palmMat = tintedFoliage(0x3e7a2e);
+    const palmTrunk = surface(0x6e543b);
+    const bollardGreen = surface(0x2c6452);
+    const marigold = [surface(0xefc02d), surface(0xf6f2df), surface(0xbd3a2c)];
+
+    // Helper: multi-segment arching tapered palm fronds (organic sago & Canary date palms)
+    const addPalm = (px: number, pz: number, baseY: number, trunkH: number, trunkR: number, frondLen: number, nFronds: number) => {
+      if (trunkH > 0.2) {
+        // Segmented textured trunk with subtle pineapple-like ring ridges
+        shared.add(palmTrunk, placedCylinder(trunkR * 0.86, trunkR * 1.04, trunkH, px, baseY, pz, 10));
+        const rings = Math.max(2, Math.floor(trunkH / 0.32));
+        for (let r = 0; r < rings; r++) {
+          const ry = baseY + (r + 0.5) * (trunkH / rings);
+          shared.add(seamDark, placedCylinder(trunkR * 0.94, trunkR * 1.02, 0.06, px, ry, pz, 8));
+        }
+      }
+      const crownY = baseY + trunkH;
+      for (let i = 0; i < nFronds; i++) {
+        const a = (i / nFronds) * Math.PI * 2 + gr() * 0.22;
+        const elev0 = (i % 3 === 0) ? 0.65 : (i % 3 === 1 ? 0.36 : 0.12);
+        let cy = crownY, cz = 0, elev = elev0;
+        for (let s = 0; s < 3; s++) {
+          const slen = frondLen * (s === 0 ? 0.36 : s === 1 ? 0.36 : 0.30);
+          const sw = (s === 0 ? 0.30 : s === 1 ? 0.42 : 0.18) * (frondLen / 1.8);
+          const seg = new THREE.BoxGeometry(sw, 0.04, slen);
+          seg.translate(0, 0, slen * 0.5);
+          seg.rotateX(-elev);
+          seg.translate(0, cy - crownY, cz);
+          seg.rotateY(a);
+          seg.translate(px, crownY, pz);
+          shared.add(palmMat, seg);
+          cy += Math.sin(elev) * slen;
+          cz += Math.cos(elev) * slen;
+          elev -= 0.34;
+        }
+      }
+    };
+
+    // 1. 综合办公楼东侧大圆形花坛环岛（64282/left.jpg: [42.0, 81.0], r=4.0m）
+    const ax = 42.0, az = 81.0, ar = 4.0;
+    shared.add(tileBeige, placedCylinder(ar, ar, 0.44, ax, Y.paving, az, 48));
+    const aCap = new THREE.TorusGeometry(ar - 0.08, 0.14, 8, 48);
+    aCap.rotateX(Math.PI / 2).scale(1, 0.36, 1).translate(ax, Y.paving + 0.47, az);
+    shared.add(capPink, aCap);
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      shared.add(seamDark, placedBox(0.016, 0.42, 0.016, ax + Math.cos(a) * (ar + 0.008), Y.paving + 0.21, az + Math.sin(a) * (ar + 0.008), -a));
+    }
+    // 外圈郁郁葱葱绿叶垫 + 密集万寿菊/三色花带 + 内圈隆起黄杨灌木 + 中央苏铁 + 双绿庭院灯柱
+    const flowerGround = tintedFoliage(0x3a6428);
+    shared.add(flowerGround, placedCylinder(ar - 0.16, ar - 0.16, 0.14, ax, Y.paving + 0.36, az, 40));
+    for (let i = 0; i < 240; i++) {
+      const a = i * 2.39996;
+      const rr = 1.98 + Math.sqrt((i % 24) / 24) * 1.72;
+      shared.add(marigold[i % 3], new THREE.IcosahedronGeometry(0.14 + gr() * 0.06, 0).scale(1.3, 0.55, 1.3)
+        .translate(ax + Math.cos(a) * rr, Y.paving + 0.51 + gr() * 0.06, az + Math.sin(a) * rr));
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = i * 2.39996;
+      const rr = Math.sqrt((i + 0.5) / 44) * 1.85;
+      const h = 0.72 + 0.36 * (1 - rr / 2.0);
+      shared.add(boxGreen, new THREE.IcosahedronGeometry(0.54 + gr() * 0.14, 1).scale(1.25, 0.68, 1.25)
+        .rotateY(a).translate(ax + Math.cos(a) * rr, Y.paving + h, az + Math.sin(a) * rr));
+    }
+    addPalm(ax, az, Y.paving + 0.85, 0.45, 0.28, 1.55, 14);
+    for (const side of [-1, 1]) {
+      shared.add(bollardGreen, placedCylinder(0.09, 0.10, 0.62, ax + side * 2.55, Y.paving + 0.42, az, 10));
+    }
+    for (const rotY of [0, Math.PI / 4]) {
+      blocks.push({ cx: ax, cz: az, hx: 2.85, hz: 2.85, rotY, maxY: 2.2, label: '综合办公楼圆形花坛' });
+    }
+
+    // 2. 桂林路正门东侧河滨花坛岛（64284/left.jpg: guilin-e 东人行道与 canalWest 之间）
+    const gx = 103.5, gz = -24.0;
+    shared.add(granite, new THREE.CylinderGeometry(1, 1, 0.34, 36).scale(3.1, 1, 6.0).translate(gx, Y.grass + 0.17, gz));
+    shared.add(capPink, new THREE.CylinderGeometry(1, 1, 0.08, 36).scale(3.18, 1, 6.08).translate(gx, Y.grass + 0.36, gz));
+    for (let i = 0; i < 64; i++) {
+      const a = i * 2.39996;
+      const rx = Math.sqrt((i + 0.5) / 64) * 2.55;
+      const rz = Math.sqrt((i + 0.5) / 64) * 5.2;
+      shared.add(marigold[i % 2], new THREE.IcosahedronGeometry(0.20 + gr() * 0.06, 0).scale(1.3, 0.6, 1.3)
+        .translate(gx + Math.cos(a) * rx, Y.grass + 0.42, gz + Math.sin(a) * rz));
+    }
+    addPalm(gx, gz + 0.4, Y.grass + 0.38, 0.35, 0.24, 1.4, 12);
+    for (const [cx, cz, ch] of [[gx + 0.4, gz - 3.2, 6.4], [gx - 0.6, gz - 1.2, 5.2], [gx + 0.3, gz + 3.0, 5.8]]) {
+      shared.add(palmTrunk, placedCylinder(0.11, 0.20, ch * 0.8, cx, Y.grass + 0.36, cz, 8));
+      for (let t = 0; t < 4; t++) {
+        const rr = 1.65 * (1 - t / 4.8);
+        const yy = 2.0 + t * (ch - 2.4) / 3.2;
+        for (let j = 0; j < 5; j++) {
+          const a = j * 1.25 + t * 0.8;
+          shared.add(cedarMat, new THREE.IcosahedronGeometry(0.55 + rr * 0.26, 1).scale(1.35, 0.48, 1.15)
+            .translate(cx + Math.cos(a) * rr * 0.5, Y.grass + 0.36 + yy, cz + Math.sin(a) * rr * 0.5));
+        }
+      }
+    }
+    blocks.push({ cx: gx, cz: gz, hx: 3.1, hz: 5.9, rotY: 0, maxY: 6.5, label: '东侧河滨花坛' });
+
+    // 3. 六教商学院南庭院双海枣树池（64283/left,back.jpg: 夹木栈道两侧，避开遮阳伞 u=±6）
+    const ljPt = (u: number, v: number): [number, number] => [28.955 - 0.988 * u + 0.155 * v, -53.485 + 0.155 * u + 0.988 * v];
+    for (const u of [-3.8, 3.8]) {
+      for (const v of [5.4, 10.6]) {
+        const [px, pz] = ljPt(u, v);
+        shared.add(granite, placedBox(2.2, 0.26, 2.2, px, Y.paving + 0.13, pz, 0.155));
+        shared.add(grass, placedBox(1.9, 0.28, 1.9, px, Y.paving + 0.15, pz, 0.155));
+        addPalm(px, pz, Y.paving + 0.28, 1.45 + gr() * 0.35, 0.34, 2.05, 16);
+        blocks.push({ cx: px, cz: pz, hx: 1.15, hz: 1.15, rotY: 0.155, maxY: 2.8, label: '商学院海枣树池' });
+      }
+    }
+  }
 }

@@ -317,8 +317,17 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   };
   const nearFootprint = (x: number, z: number, margin: number): boolean => ctx.footprints.some((f) => Math.hypot(x - f.cx, z - f.cz) < f.hx + f.hz + margin && inFootprint(x, z, f, margin));
   const nearEntrance = (x: number, z: number, margin: number): boolean => ctx.entrances.some((p) => Math.hypot(x - p[0], z - p[1]) < margin);
-  const openGround = (x: number, z: number): boolean =>
-    ctx.pitches.every((p) => signedDistToPolygon(x, z, p) > 3) && CAMPUS_PLAZAS.every((p) => signedDistToPolygon(x, z, p.polygon) > 1.5);
+  const openGround = (x: number, z: number, pitchMargin = 3.0): boolean =>
+    ctx.pitches.every((p) => signedDistToPolygon(x, z, p) > pitchMargin) &&
+    CAMPUS_PLAZAS.every((p) => signedDistToPolygon(x, z, p.polygon) > 1.5);
+  // 街景实证开敞草坪与前庭禁种区（保留四周树冠，中间保持阳光草坪与核心视廊）
+  const inOpenLawnOrForecourt = (x: number, z: number): boolean =>
+    (x > 184 && x < 268 && z > -112 && z < -56) ||   // 文苑大草坪（64285）
+    (x > -76 && x < -34 && z > -14 && z < 10) ||     // 教师群雕前大草坪（64281）
+    (x > 26 && x < 54 && z > 68 && z < 96) ||        // 综合办公楼环岛庭院（64282）
+    (x > -10 && x < 8 && z > 100 && z < 124) ||      // 综合办公楼西门玻璃中庭（64282）
+    (x > 12 && x < 46 && z > -54 && z < -26) ||      // 六教商学院南庭院（64283）
+    (x > -240 && x < -228 && z > -88 && z < -56);    // 体化楼法桐大道内侧（63510）
 
   /** 草坪上的自然分布：抖动网格，按密度随机保留 */
   const scatter = (x0: number, z0: number, x1: number, z1: number, spacing: number, keep: number, pick: () => TreeKind, bounds: Poly[] = campus): void => {
@@ -332,6 +341,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
         if (buildingDistance(x, z) < 3.2) continue;
         if (net.onCorridor(x, z, 2.2)) continue;
         if (waterDistance(x, z) < 4.0) continue;
+        if (inOpenLawnOrForecourt(x, z)) continue;
         if (!openGround(x, z) || nearFootprint(x, z, 1.6) || nearEntrance(x, z, 5.5)) continue;
         spots.push({ x, z, y: Y.grass, scale: 0.85 + rand() * 0.5, rot: rand() * Math.PI * 2, kind: pick(), pit: false });
       }
@@ -346,10 +356,42 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     return r < 0.08 ? 'pine' : r < 0.19 ? 'sakura' : r < 0.27 ? 'ginkgo' : 'camphor';
   });
 
-  /** 行道树：种在人行道外沿，自动避让路口、路灯、建筑与设施 */
-  const street = (road: PreparedRoad, spacing: number, kind: TreeKind, limit: number): void => {
+  /** 街景实证分路树种与株距表（参考 20 处全景与 63510） */
+  const ROAD_TREE_SPEC: Record<string, { kind: TreeKind; spacing: number; pitchMargin?: number; sideFilter?: -1 | 1 }> = {
+    'guilin-w': { kind: 'plane', spacing: 7.6 },
+    'guilin-e': { kind: 'plane', spacing: 7.6 },
+    guanshengyuan: { kind: 'plane', spacing: 7.8 },
+    'qinzhou-w1': { kind: 'plane', spacing: 7.8 },
+    'qinzhou-w2': { kind: 'plane', spacing: 7.8 },
+    caobao: { kind: 'plane', spacing: 8.0 },
+    hongcao: { kind: 'plane', spacing: 8.0 },
+    'xuesi-west': { kind: 'plane', spacing: 6.8, pitchMargin: 0.75 },
+    'gate-avenue': { kind: 'plane', spacing: 7.0 },
+    xueqin: { kind: 'camphor', spacing: 7.4 },
+    'canteen-road': { kind: 'camphor', spacing: 7.6 },
+    xuefu: { kind: 'camphor', spacing: 7.8 },
+    'east-avenue-w': { kind: 'camphor', spacing: 7.8 },
+    'south-ring': { kind: 'camphor', spacing: 8.0 },
+    'wenyuan-ave': { kind: 'ginkgo', spacing: 7.6 },
+    yanhe: { kind: 'camphor', spacing: 8.0, sideFilter: -1 },
+    'lake-west': { kind: 'camphor', spacing: 8.2 },
+    'lake-south': { kind: 'sakura', spacing: 8.0 },
+    'theater-road': { kind: 'camphor', spacing: 8.0 },
+    'art-east': { kind: 'camphor', spacing: 8.2 },
+    'dorm-west': { kind: 'camphor', spacing: 8.2 },
+    'south-ring-east': { kind: 'camphor', spacing: 8.4 },
+  };
+
+  /** 行道树：紧贴路缘种植（参考 64280/64284/64288/64289），自动遵守 walkSides 与分隔带方向 */
+  const street = (road: PreparedRoad, spacing: number, kind: TreeKind, limit: number, pitchMargin = 1.6, sideFilter?: -1 | 1): void => {
     if (road.walk < 1.4) return;
     const cum = cumulative(road);
+    let sides: readonly (-1 | 1)[];
+    if (sideFilter !== undefined) sides = [sideFilter];
+    else if (road.def.walkSides === 'left') sides = [-1];
+    else if (road.def.walkSides === 'right') sides = [1];
+    else if (ONE_WAY_ROADS[road.def.id]) sides = [ONE_WAY_ROADS[road.def.id]];
+    else sides = [-1, 1];
     for (let s = 4; s < road.length - 4; s += spacing) {
       let i = 0;
       while (i < cum.length - 2 && cum[i + 1] <= s) i++;
@@ -360,27 +402,83 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
       const tz = b[1] - a[1];
       const len = Math.hypot(tx, tz) || 1;
       if (road.bridge[i]) continue;
-      // 两幅路只在背离中央分隔带的一侧种树，避免树冠盖住整条道路
-      const sides = ONE_WAY_ROADS[road.def.id] ? ([ONE_WAY_ROADS[road.def.id]] as const) : ([-1, 1] as const);
       for (const side of sides) {
-        if (rand() < 0.1) continue;
-        const lat = side * (road.half + CURB_WIDTH + road.walk - 0.7);
+        const lat = side * (road.half + CURB_WIDTH + Math.min(0.78, road.walk * 0.44));
         const x = a[0] + tx * t - (tz / len) * lat;
         const z = a[1] + tz * t + (tx / len) * lat;
         if (limit > 0 && (Math.abs(x) > limit || Math.abs(z) > limit * 0.62)) continue;
-        if (net.onAsphalt(x, z, 1.3, road.def.id)) continue;
+        if (net.onAsphalt(x, z, 0.9, road.def.id)) continue;
         if (buildingDistance(x, z) < 2.4) continue;
-        if (waterDistance(x, z) < 6.5) continue;
+        if (waterDistance(x, z) < 5.0) continue;
         if (nearFootprint(x, z, 1.4) || nearEntrance(x, z, 3.2)) continue;
-        if (!openGround(x, z)) continue;
-        spots.push({ x, z, y: Y.walk, scale: 0.78 + rand() * 0.22, rot: rand() * Math.PI * 2, kind, pit: true, pitRotation:-Math.atan2(tz,tx) });
+        if (!openGround(x, z, pitchMargin)) continue;
+        if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < 4.5)) continue;
+        spots.push({ x, z, y: Y.walk, scale: 0.80 + rand() * 0.22, rot: rand() * Math.PI * 2, kind, pit: true, pitRotation: -Math.atan2(tz, tx) });
       }
     }
   };
   for (const road of net.roads) {
     if (road.def.kind === 'walk') continue;
-    if (road.def.zone === 'city') street(road, 11, 'plane', 640);
-    else street(road, 10, rand() < 0.5 ? 'camphor' : 'plane', 0);
+    const spec = ROAD_TREE_SPEC[road.def.id];
+    if (road.def.zone === 'city') {
+      street(road, spec?.spacing ?? 8.2, spec?.kind ?? 'plane', 640, spec?.pitchMargin ?? 1.6, spec?.sideFilter);
+    } else {
+      street(road, spec?.spacing ?? 8.6, spec?.kind ?? (rand() < 0.5 ? 'camphor' : 'plane'), 0, spec?.pitchMargin ?? 1.6, spec?.sideFilter);
+    }
+  }
+
+  /** 无独立人行道的校内车行支路及标志性步行道（如体化楼法桐大道 63510）路侧绿带行道树 */
+  const vergeStreet = (id: string, spacing: number, kind: TreeKind, vergeOffset: number, pitchMargin = 1.6): void => {
+    const road = net.byId.get(id);
+    if (!road) return;
+    const cum = cumulative(road);
+    for (let s = 3.5; s < road.length - 3.0; s += spacing) {
+      let i = 0;
+      while (i < cum.length - 2 && cum[i + 1] <= s) i++;
+      const a = road.center[i];
+      const b = road.center[i + 1];
+      const t = (s - cum[i]) / (cum[i + 1] - cum[i] || 1);
+      const tx = b[0] - a[0];
+      const tz = b[1] - a[1];
+      const len = Math.hypot(tx, tz) || 1;
+      if (road.bridge[i]) continue;
+      for (const side of [-1, 1] as const) {
+        const lat = side * (road.half + vergeOffset);
+        const x = a[0] + tx * t - (tz / len) * lat;
+        const z = a[1] + tz * t + (tx / len) * lat;
+        if (net.onAsphalt(x, z, 0.9)) continue;
+        if (net.onCorridor(x, z, 0.35, road.def.id)) continue;
+        if (buildingDistance(x, z) < 2.8) continue;
+        if (waterDistance(x, z) < 3.5) continue;
+        if (nearFootprint(x, z, 1.4) || nearEntrance(x, z, 3.8)) continue;
+        if (!openGround(x, z, pitchMargin)) continue;
+        if (spots.some((q) => Math.hypot(x - q.x, z - q.z) < 4.6)) continue;
+        spots.push({ x, z, y: Y.grass, scale: 0.78 + rand() * 0.22, rot: rand() * Math.PI * 2, kind, pit: false });
+      }
+    }
+  };
+  vergeStreet('xueren', 8.5, 'camphor', 1.5);
+  vergeStreet('dorm-avenue', 8.5, 'camphor', 1.5);
+  vergeStreet('library-lane', 8.2, 'camphor', 1.6);
+  vergeStreet('north-spur', 9.0, 'camphor', 1.5);
+  vergeStreet('w-ns', 8.5, 'camphor', 1.5);
+  vergeStreet('west-track-e', 8.5, 'plane', 1.5, 0.75);
+  vergeStreet('east-n', 8.8, 'camphor', 1.5);
+  vergeStreet('tihua-approach', 6.2, 'plane', 1.4);
+
+  // 文苑大草坪外围精选树阵（64285/left,right.jpg：草坪内开敞，东北与东南边缘保留香樟与水杉/雪松）
+  for (const [x, z, kind, scale] of [
+    [258.0, -96.0, 'pine', 1.18],
+    [262.0, -88.0, 'pine', 1.08],
+    [264.0, -76.0, 'camphor', 1.12],
+    [248.0, -60.0, 'camphor', 1.05],
+    [192.0, -62.0, 'camphor', 1.06],
+    [195.0, -98.0, 'ginkgo', 0.96],
+    [206.0, -104.0, 'ginkgo', 0.92],
+  ] as Array<[number, number, TreeKind, number]>) {
+    if (!net.onAsphalt(x, z, 0.8) && buildingDistance(x, z) >= 3.0 && waterDistance(x, z) >= 3.5) {
+      spots.push({ x, z, y: Y.grass, scale, rot: x * 1.17, kind, pit: false });
+    }
   }
 
   /** 环湖垂柳 + 湖心岛 */
@@ -445,7 +543,9 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   const reach = new Map(Object.entries(BLOBS).map(([kind,blobs])=>
     [kind, Math.max(...blobs.map(([x,,z,r])=>Math.hypot(x,z)+r))]));
   spots = spots.filter(s=>{
-    if (s.x>54 && s.x<118 && Math.abs(s.z+39+(s.x-70)*.12)<14) return false;
+    if (net.onAsphalt(s.x, s.z, 0.35)) return false;
+    if (s.x > 54 && s.x < 82 && Math.abs(s.z + 39 + (s.x - 70) * 0.12) < 9.5) return false;
+    if (s.x >= 82 && s.x < 118 && Math.abs(s.z + 39 + (s.x - 70) * 0.12) < 12.5) return false;
     if ((s.y !== ISLAND_TOP && Math.hypot(s.x-299.97,s.z+14.56)<7.5) || nearEntrance(s.x,s.z,3.4)) return false;
     // 64285：从大草坪到三拱门之间是开敞的花坛、石径，两侧保留行道树。
     if (s.z > -122 && s.z < -77 && Math.abs(s.x-235.16) < 11) return false;
@@ -476,7 +576,13 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   twigs.name='近景枝叶';
   forks.name='近景树杈';
   const strandMesh = new THREE.InstancedMesh(strandGeometry(), createWillowMaterial(), capacity);
-  const pitMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42,.034,1.42), createSoilMaterial(), capacity);
+  const pitMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.34, 0.044, 1.34), createSoilMaterial(), capacity);
+  const pitCurbMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1.62, 0.036, 1.62),
+    new THREE.MeshStandardMaterial({ color: 0xb8b5ac, roughness: 0.82 }),
+    capacity
+  );
+  pitCurbMesh.name = '树池石框';
   const shadowGeo = new THREE.PlaneGeometry(1, 1);
   shadowGeo.rotateX(-Math.PI / 2);
   const shadowMesh = new THREE.InstancedMesh(shadowGeo, createTreeShadowMaterial(), capacity);
@@ -491,7 +597,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
   const simpleColors = new Float32Array(simpleTrunk.getAttribute('position').count * 3);
   for (let i = 0; i < simpleColors.length / 3; i++) simpleColors.set([0.19, 0.105, 0.052], i * 3);
   simpleTrunk.setAttribute('color', new THREE.BufferAttribute(simpleColors, 3));
-  for (const m of [blobMesh, farCrowns, trunkMesh, strandMesh, pitMesh, twigs, forks]) {
+  for (const m of [blobMesh, farCrowns, trunkMesh, strandMesh, pitMesh, pitCurbMesh, twigs, forks]) {
     m.frustumCulled = false;
     m.receiveShadow = true;
     group.add(m);
@@ -559,6 +665,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     trunkMesh.count = kept.length;
     shadowMesh.count = kept.length;
     pitMesh.count = kept.filter((s) => s.pit).length;
+    pitCurbMesh.count = pitMesh.count;
     strandMesh.count = kept.filter((s) => s.kind === 'willow').length;
     let bi = 0;
     let pi = 0;
@@ -581,11 +688,14 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
       shadowMesh.setMatrixAt(idx, matrix);
 
       if (s.pit) {
-        pos.set(s.x, s.y + .009, s.z);
+        pos.set(s.x, s.y + 0.011, s.z);
         scl.set(1, 1, 1);
-        matrix.compose(pos,quat.setFromAxisAngle(up,s.pitRotation??0),scl);
-        pitMesh.setMatrixAt(pi++, matrix);
-        quat.setFromAxisAngle(up,s.rot);
+        matrix.compose(pos, quat.setFromAxisAngle(up, s.pitRotation ?? 0), scl);
+        pitMesh.setMatrixAt(pi, matrix);
+        pos.set(s.x, s.y + 0.008, s.z);
+        matrix.compose(pos, quat, scl);
+        pitCurbMesh.setMatrixAt(pi++, matrix);
+        quat.setFromAxisAngle(up, s.rot);
       }
       if (s.kind === 'willow') {
         pos.set(s.x, s.y, s.z);
@@ -614,6 +724,7 @@ export function createCampusEnvironment(camera: THREE.Camera, ctx: VegetationCon
     trunkMesh.instanceMatrix.needsUpdate = true;
     shadowMesh.instanceMatrix.needsUpdate = true;
     pitMesh.instanceMatrix.needsUpdate = true;
+    pitCurbMesh.instanceMatrix.needsUpdate = true;
     strandMesh.instanceMatrix.needsUpdate = true;
     if (trunkMesh.instanceColor) trunkMesh.instanceColor.needsUpdate = true;
   };

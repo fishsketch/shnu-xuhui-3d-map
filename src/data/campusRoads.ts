@@ -427,6 +427,9 @@ export const CAMPUS_ROADS: RoadDef[] = [
   road('tihua-walk','体化楼西侧步道','walk','west',[
     [-287,-150],[-281,-144],[-279,-117],[-273,-72],[-262,-58],
   ]),
+  road('tihua-approach','体化楼南侧法桐步道','walk','west',[
+    [-230.8,-63.6],[-232.6,-73.8],[-234.3,-83.8],
+  ],{width:3.4,walk:0}),
   road('two-west','二教西侧通道','walk','west',[
     [-235,-177],[-231,-144],[-225,-138],[-198,-141],[-165,-144],
   ]),
@@ -884,6 +887,14 @@ export const CAMPUS_PLAZAS: PlazaDef[] = [
     polygon:[[275,-55],[292,-58],[290,-47],[275,-46]] },
   { id:'plaza-lake-south',name:'学思湖南岸观景广场',kind:'stone-grid',
     polygon:[[268,46],[276.5,46],[276.5,62],[268,62]] },
+  { id:'plaza-liujiao',name:'六教商学院南庭院',kind:'stone-grid',
+    polygon:[[11.8,-49.9],[47.4,-55.5],[50.2,-37.8],[14.0,-32.0]] },
+  { id:'plaza-admin-court',name:'综合办公楼环岛前坪',kind:'stone-grid',
+    polygon:[[32,71],[52,71],[52,93],[44,93],[32,81]] },
+  { id:'plaza-bowen',name:'博文楼前庭广场',kind:'stone-grid',
+    polygon:[[-323.8,-1.4],[-276.5,-10.3],[-275.5,-5.0],[-322.8,2.2]] },
+  { id:'plaza-wujiao',name:'五教旅游学院前坪',kind:'stone-grid',
+    polygon:[[-188.1,-246.8],[-173.8,-249.3],[-173.0,-245.1],[-139.2,-250.9],[-138.0,-244.0],[-186.8,-235.5]] },
 ];
 
 export interface PropPoint {
