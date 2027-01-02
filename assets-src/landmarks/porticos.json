@@ -1,0 +1,15 @@
+{
+  "west-lib-main": { "doorW": 12, "canopyW": 15.8, "depth": 4.8, "canopyY": 4.4, "canopyThick": 0.54, "columns": 4, "pillarW": 0.55 },
+  "jiaoyuan": { "doorW": 13, "canopyW": 15, "depth": 5.2, "canopyY": 5.4, "canopyThick": 0.62, "columns": 2, "pillarW": 0.7 },
+  "xiangzhang": { "doorW": 10.0, "canopyW": 13.0, "depth": 3.4, "canopyY": 4.9, "canopyThick": 0.72, "columns": 4, "pillarW": 0.48 },
+  "concert-hall": { "doorW": 10.2, "canopyW": 14.5, "depth": 4.8, "canopyY": 5.4, "canopyThick": 1.1, "columns": 2, "pillarW": 0.76, "columnSpan": 11.2, "columnInset": 0.9 },
+  "liujiao": { "doorW": 10.6, "canopyW": 13.0, "depth": 3.4, "canopyY": 4.8, "canopyThick": 0.72, "columns": 4, "pillarW": 0.56 },
+  "erjiao": { "doorW": 10.4, "canopyW": 13.0, "depth": 3.6, "canopyY": 4.7, "canopyThick": 1.05, "columns": 4, "pillarW": 0.56 },
+  "wujiao": { "doorW": 8.4, "canopyW": 11.4, "depth": 2.8, "canopyY": 4.5, "canopyThick": 1.25, "columns": 2, "pillarW": 0.56 },
+  "tihua-hall": { "doorW": 7.2, "canopyW": 10.6, "depth": 3.0, "canopyY": 4.2, "canopyThick": 0.55, "columns": 2, "pillarW": 0.55 },
+  "sanjiao": { "doorW": 10.0, "canopyW": 13.6, "depth": 3.4, "canopyY": 4.6, "canopyThick": 0.65, "columns": 4, "pillarW": 0.52 },
+  "sijiao": { "doorW": 9.6, "canopyW": 13.0, "depth": 3.2, "canopyY": 4.6, "canopyThick": 0.65, "columns": 2, "pillarW": 0.56 },
+  "ziweiyuan": { "doorW": 9.0, "canopyW": 12.0, "depth": 3.2, "canopyY": 4.5, "canopyThick": 0.65, "columns": 2, "pillarW": 0.56 },
+  "admin": { "doorW": 8.8, "canopyW": 11.6, "depth": 4.2, "canopyY": 4.2, "canopyThick": 0.36, "columns": 2, "pillarW": 0.45 },
+  "ball-gym": { "doorW": 10.0, "canopyW": 14.0, "depth": 2.2, "canopyY": 4.95, "canopyThick": 0.44, "columns": 0, "pillarW": 0.62 }
+}

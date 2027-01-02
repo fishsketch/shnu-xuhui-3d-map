@@ -238,6 +238,18 @@ export class RoamController {
     return false;
   }
 
+  /** 漫游标签沿视线检查附近网格，允许从门洞内看穿，避免远处楼名贴在面前的墙上。 */
+  public pinOccluded(target:THREE.Vector3):boolean {
+    const eye=this.camera.position;
+    const dx=target.x-eye.x, dy=target.y-eye.y, dz=target.z-eye.z;
+    const steps=Math.ceil(Math.hypot(dx,dy,dz)/.65);
+    for(let i=1;i<steps-1;i++) {
+      const t=i/steps;
+      if (this.blocked(eye.x+t*dx,eye.z+t*dz,.035,eye.y+t*dy)) return true;
+    }
+    return false;
+  }
+
   /** 该点是否可以站立（小地图跳转用） */
   public canStandAt(x: number, z: number, radius = this.radius()): boolean {
     return x >= GROUND_BOUNDS.minX && x <= GROUND_BOUNDS.maxX

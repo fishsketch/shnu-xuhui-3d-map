@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>徐汇校区 · v1.5 街景精修对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f5ee;color:#1b302b;margin:0;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1170px,94vw,129vh);margin:2.5vh auto}
+header,nav,footer,aside{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(20px,2.1vw,27px);margin:0;font-weight:650}
+small,footer{font-size:13px;color:#566963}
+nav{margin:14px 0}
+button,a{border-radius:6px;font:inherit;color:inherit}
+button{border:1px solid #c5cfc9;padding:6px 13px;background:transparent;cursor:pointer}
+button[aria-pressed=true],#open{background:#205748;color:white;border-color:#205748}
+button:hover{border-color:#27493f}
+#open{text-decoration:none;padding:8px 15px;white-space:nowrap}
+figure{position:relative;aspect-ratio:16/9;margin:0;background:#122822;overflow:hidden;border-radius:8px;--cut:38%}
+figure img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #c08650}
+i{position:absolute;width:2px;inset:0 auto 0 var(--cut);background:white;box-shadow:0 0 4px #0006}
+i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:32px;height:32px;transform:translate(-48%,-50%);border-radius:50%;background:white;font:20px sans-serif}
+b{position:absolute;top:12px;left:12px;padding:4px 11px;border-radius:4px;background:#14241fdf;color:white;font-size:13px}
+b+b{left:auto;right:12px}
+figure[data-full] :is(#before,input,i,b){display:none}
+aside{margin:12px 0}
+aside button{font-size:13px;padding:4px 11px}
+p{margin:0 0 0 6px;flex:1;min-width:270px}
+footer{border-top:1px solid #ced5cd;padding-top:10px}
+a{color:#235b49}
+dialog{background:#132822;border:none;color:white;max-width:94vw;border-radius:9px}
+dialog::backdrop{background:#0d1816c9}
+dialog img{display:block;max-height:72vh;max-width:87vw;margin-bottom:12px}
+dialog button{font-size:13px}
+@media(max-width:650px){main{margin-top:12px}body{font-size:14px}nav button{padding:5px 8px}p{margin:4px 0 0;flex-basis:100%}small{display:none}}
+</style>
+<main>
+<header><h1>徐汇校区 · v1.5 街景精修对照</h1><small>高清档 · 同一机位 · 拖动白线查看变化</small>
+<a id="open" target="_blank" rel="noopener">进入本地漫游 ↗</a></header>
+<nav aria-label="拍摄地点"></nav>
+<figure>
+<img id="now" alt="本轮模型"><img id="before" alt="上轮模型">
+<b>修改前</b><b>修改后</b><i></i>
+<input type="range" min="0" max="100" value="38" aria-label="修改前画面所占比例">
+</figure>
+<aside><button id="split">前后对照</button><button id="day">日景</button><button id="night">夜景</button>
+<button id="photo">校方参考照片</button><p aria-live="polite"></p></aside>
+<footer><span>徐汇校区 · v1.5（香樟苑 + 音乐厅 + 六教 + 二教 + 圆形花坛 + 中日友好园）。基于本地校方影像与实测几何校准。</span>
+<a href="xz-nav-ui.png">香樟苑实走到达</a><a href="xz-offline.png">断网单文件</a>
+<a href="../v1.4-streets/compare.html">上一轮 · 桂林路两侧</a></footer>
+</main>
+<dialog><img alt="校方参考照片"><header><span></span><button autofocus>关闭</button></header></dialog>
+<script>
+const root='../../official-data/';
+const places=[
+  ['xz-east','香樟苑东门','统一共享门廊参数（13×3.4 m 四柱），修复 55 m 入口错位。恢复白瓷小砖、双圆角鼓楼、红色底层门面、内退双开玻璃门、二层开敞廊与三层高窗带。',root+'panorama-reference/64290/front.jpg','roam=walk,-249,0,93,1.57,.12',1,1],
+  ['xz-corner','香樟苑东南转角','报刊亭移至东南侧圆角两级砖台（红顶蓝底檐篷），让开主通道；5 组树荫黄伞桌椅移至东北台地。',root+'panorama-reference/64290/right.jpg','roam=walk,-261,0,109.86,.82,.14',1,1],
+  ['xz-south','香樟苑南立面','按 61744 校方照片补齐圆端胶囊横窗、空调外机与白瓷小砖分层线脚。',root+'images/buildings/61744_2013042312290618.JPG','roam=walk,-294,0,128,.35,.15',0,0],
+  ['ch-west','音乐厅西入口','修复精模门廊朝向反向缺陷（原西侧为白墙）。对齐共享双红柱碰撞（u=±5.6, v=3.9），补齐红砖门柱、三阶红花岗岩踏步、四盏宫灯及金色招牌。',root+'images/buildings/61847_20130812121315462.jpg','roam=walk,146,0,-31.2,-1.57,.12',1,1],
+  ['ch-oblique','音乐厅斜视','外侧两盏宫灯外移避开红柱贴面；侧面保持红砖壁柱与高窗分格。',root+'images/buildings/61847_20130812121315462.jpg','roam=walk,151.5,0,-42.5,-.82,.12',1,0],
+  ['lj-south','六教 · 商学院','修复入口选边错位至南侧庭院（e3），按全景 64283 重建两层三开间红砖镂空门框、米色铭牌底板、无障碍坡道、百叶空调架及庭院木栈道与青绿遮阳伞。',root+'panorama-reference/64283/front.jpg','roam=walk,33.5,0,-39.5,-.22,.16',1,1],
+  ['ej-south','二教 · 数理学院','按全景 64278 重建红砖 PBR 外墙、厚重红砖挑檐、四根深褐花岗岩方柱、三开间退进玻璃门厅、右侧坡道及两侧深色百叶空调栏架。',root+'panorama-reference/64278/front.jpg','roam=walk,-163.3,0,-146.9,-.2,.14',1,1],
+  ['erjiao-roundabout','二教圆形花坛','按全景 64278/back 补建门前圆形雪松环岛花坛（[-164.8, -151.8]，半径 3.15 m）：竖贴橘陶小砖与砖缝泄水孔、花岗岩压顶、三脚木支撑架、alpha 镂空红檵木/灌木与六层雪松冠，并将广场改为 concrete stone-grid；两侧补弧端粉花花带。',root+'panorama-reference/64278/back.jpg','roam=walk,-163.0,0,-142.5,.19,.12',1,0],
+  ['erjiao-back','二教门厅回望','从二教南门厅回望圆形环岛花坛与三脚木支撑架，核对花坛砖缝、泄水孔、通透冠下视野及东西两侧无障碍通行净空（x=-160.6 / -169.0 可走）。',root+'panorama-reference/64278/back.jpg','roam=walk,-165.4,0,-158.0,-3.05,.10',1,0],
+  ['garden-statue','教师群雕与园林','降低前景绿篱至 0.34 m 并前移以完整露出「厚德 博学 求是 笃行」八字金铭；背后补建中日友好园红柱紫藤花架凉亭、三棵高耸水杉与左侧红枫，远景可见小湖。',root+'panorama-reference/64281/front.jpg','roam=walk,-52.0,0,-8.5,2.98,.10',1,0],
+  ['garden-pond','中日友好园小湖','按手绘导览图与卫星图在教师群雕南侧新增有机腰形小湖（中心约 [-55, 60]）：驳岸压顶、6 组太湖石、14 簇荷叶荷花、衔接 garden-loop 的东岸亲水木平台、日式石灯笼、2 张湖畔长椅及樱花树，并补充水面碰撞阻挡。',root+'panorama-reference/64281/right.jpg','roam=walk,-39.5,0,50.0,2.14,.12',1,0]
+];
+const $=s=>document.querySelector(s);
+let active=0,mode='split';
+function show(index,view){
+  active=index;
+  const [id,name,info,source,location,split,night]=places[index];
+  mode=(!split&&view==='split')||(!night&&view==='night')?'day':view;
+  $('figure').toggleAttribute('data-full',mode!=='split');
+  $('#now').src=id+(mode==='night'?'-night.png':'-after.png');
+  $('#now').alt=name+(mode==='night'?'夜景':'日景');
+  if(split) $('#before').src=id+'-before.png';
+  $('#split').hidden=!split;
+  $('#photo').hidden=!source;
+  $('#night').hidden=!night;
+  $('p').textContent=info;
+  $('#open').href='../../徐汇3D地图-单文件.html?quality=high&time='+(mode==='night'?'night':'day')+'&'+location;
+  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  for (const v of ['day','night','split']) $('#'+v).setAttribute('aria-pressed',mode===v);
+}
+const nav=$('nav');
+places.forEach(([id,name],i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>show(i,mode);nav.append(b);
+});
+$('input').oninput=e=>$('figure').style.setProperty('--cut',e.target.value+'%');
+$('#split').onclick=()=>show(active,'split');
+$('#day').onclick=()=>show(active,'day');
+$('#night').onclick=()=>show(active,'night');
+$('#photo').onclick=()=>{
+  const [,name,,source]=places[active];
+  $('dialog img').src=source;
+  $('dialog span').textContent=name+' · 校方参考照片';
+  $('dialog').showModal();
+};
+$('dialog button').onclick=()=>$('dialog').close();
+show(0,'split');
+</script>
+</html>

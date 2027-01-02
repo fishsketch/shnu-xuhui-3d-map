@@ -1,5 +1,7 @@
 import type { Pt } from '../utils/geo';
 
+export const ISLAND_TOP = 0.42;
+
 // 西岸至湖心岛。渲染、步行平台、扶手和寻路都取用此中心线。
 // 最后一段深入岛岸，避免曲桥与岛屿之间残留不可站立的水隙。
 export const LAKE_BRIDGE: Pt[] = [

@@ -13,6 +13,15 @@ const { outputFiles } = await build({
 const asset = ext => outputFiles.find(file => file.path.endsWith(ext)).text;
 const js = asset('.js').replace(/<\/script/gi, '<\\/script');
 const css = asset('.css').replace(/<\/style/gi, '<\\/style');
+// 双击版只嵌入重点近景，保留完整材质。其余建筑使用本地程序模型。
+const dir = path.join(projectRoot,'public','assets','buildings');
+const manifest = JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
+const buildings = ['wenyuan','xuesi-pavilion','gate-west','west-lib-main','jiaoyuan','osm-863132645','osm-863132647'].map(id => {
+  const item = manifest.buildings.find(b => b.id === id);
+  const data = fs.readFileSync(path.join(dir, id+'.lod0.glb')).toString('base64');
+  return {id, center:item.center, yOffset:item.yOffset, tier:item.tier,
+    lodUrls:{lod0:'data:model/gltf-binary;base64,'+data}};
+});
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -24,6 +33,7 @@ const html = `<!doctype html>
 </head>
 <body>
   <div id="app"></div>
+  <script id="embedded-landmarks" type="application/json">${JSON.stringify({version:1,buildings})}</script>
   <script>${js}</script>
 </body>
 </html>

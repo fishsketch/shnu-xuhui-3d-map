@@ -55,6 +55,63 @@
     if(r.def.kind!=='walk') passable(r.def.id,r.center,true);
   }
   passable('九曲桥',deck,false);
+  // 从两侧行人门直接穿过构架。车道另用一米半径，收拢的伸缩门也要能挡住行人。
+  const gatePoint=(u,v)=>[69.8+(-.13*u+v)/Math.hypot(1,.13),-38.8+(-u-.13*v)/Math.hypot(1,.13)];
+  for (const u of [-6.87,0,6.87]) {
+    passable('桂林路正门通道',[gatePoint(u,-1.25),gatePoint(u,1.25)],u===0);
+  }
+  for(const u of [-12,-5.25,-4.35,4.35,5.25,12]){
+    check(!c.canStandAt(...gatePoint(u,.2),.4),'正门构架漏碰撞',u);
+  }
+  for (const [id,x,z] of [
+    ['west-lib-main',-297.875,-151.855],['jiaoyuan',223.815,27.4],
+    ['xiangzhang',-275.705,93.105],['concert-hall',162.25,-31.19],
+    ['liujiao',28.955,-53.485],['erjiao',-166.685,-163.955],
+    ['wujiao',-180.72,-249.0],['tihua-hall',-234.69,-86.0],
+    ['sanjiao',383.15,-3.24],['sijiao',213.19,146.25],
+    ['ziweiyuan',437.74,-4.7],['admin',6.0,113.5],['ball-gym',15.66,65.13],
+  ]) {
+    const door=by(id).entrance;
+    check(door && Math.hypot(door[0]-x,door[1]-z)<.25,'门厅未对齐',id,door);
+  }
+  const xz=by('xiangzhang');
+  const xzPt=(u,v)=>[-275.705-.1539*u+.9881*v,93.105-.9881*u-.1539*v];
+  check(xz && xz.spawn[0]>-275.7 && c.canStandAt(...xz.spawn,.4),'香樟苑东侧落点异常',xz?.spawn);
+  if (xz) passable('香樟苑东广场接驳',[[-269,93],xz.spawn],false);
+  for (const u of [-5.7,-1.9,1.9,5.7]) {
+    check(!c.canStandAt(...xzPt(u,2.7),.4),'香樟苑门柱漏碰撞',u);
+  }
+  check(c.canStandAt(...xzPt(0,3.6),.4),'香樟苑门廊中道受阻');
+  const chPt=(u,v)=>[162.25+.032*u-.9995*v,-31.19+.9995*u+.032*v];
+  for (const u of [-5.6,5.6]) {
+    check(!c.canStandAt(...chPt(u,3.9),.4),'音乐厅红柱漏碰撞',u);
+  }
+  check(c.canStandAt(...chPt(0,3.9),.4),'音乐厅门廊中道受阻');
+  const ljPt=(u,v)=>[28.955-.988*u+.155*v,-53.485+.155*u+.988*v];
+  for (const u of [-5.7,-1.9,1.9,5.7]) {
+    check(!c.canStandAt(...ljPt(u,2.7),.4),'六教门柱漏碰撞',u);
+  }
+  const ejPt=(u,v)=>[-166.685-.988*u+.157*v,-163.955+.157*u+.988*v];
+  for (const u of [-5.7,-1.9,1.9,5.7]) {
+    check(!c.canStandAt(...ejPt(u,2.9),.4),'二教门柱漏碰撞',u);
+  }
+  // 二教门前圆形雪松环岛花坛与中日友好园小湖阻挡校验
+  check(!c.canStandAt(-164.8,-151.8,.4),'二教门前圆形花坛漏碰撞');
+  check(c.canStandAt(-160.6,-151.8,.4) && c.canStandAt(-169.0,-151.8,.4),'二教门前圆形花坛两侧受阻');
+  check(!c.canStandAt(-55,60,.4),'中日友好园小湖缺少水面阻挡');
+  check(c.clearanceAt(205,4)>43,'教苑楼 A 座缺少高层碰撞');
+  check(!c.canStandAt(205.2,20.65,.4) && !c.canStandAt(-296,-131.2,.4),'花台漏碰撞');
+  result.landmarkPassages=3;
+  passable('上岛石径',[[297.5,-4.7],[297.5,-6.2],[299.97,-9.5],[299.97,-11.4]],false);
+  // 通过实际网格检查脚下表面，避免有平台碰撞但路面埋在草坪下。
+  const landing = [[297.5,-1.4,.15],[297.5,-2.03,.285],[297.5,-2.5,.426],[297.5,-5,.432],[299.97,-10,.432]];
+  for (const [x,z,y] of landing) {
+    ray.ray.origin.set(x,1.6,z);
+    const hits = ray.intersectObject(terrain.group,true);
+    check(Math.abs((hits[0]?.point.y ?? -1)-y)<.004,'曲桥踏步或石径高度',x,z,hits[0]?.point.y);
+    check(Math.abs(c.groundAt(x,z)-y)<.018,'曲桥行走高度',x,z,c.groundAt(x,z));
+  }
+  result.landingSamples=landing.length;
   for (const b of points) {
     check(c.canStandAt(...b.spawn,.4),'入口受阻',b.id);
     for (const profile of ['walk','vehicle']) {
@@ -75,9 +132,9 @@
   result.crowns = {};
   for (const level of ['low','mid','high']) {
     environment.setQuality(level);
-    const leaves=scene.getObjectByName('树冠'), matrix=new T.Matrix4();
+    const batches=['树冠','远景树冠'].map(name=>scene.getObjectByName(name)), matrix=new T.Matrix4();
     const p=new T.Vector3(), q=new T.Quaternion(), s=new T.Vector3();
-    for (let i=0;i<leaves.count;i++) {
+    for (const leaves of batches) for (let i=0;i<leaves.count;i++) {
       leaves.getMatrixAt(i,matrix);
       matrix.decompose(p,q,s);
       for (const b of osm.buildings) {
@@ -94,7 +151,8 @@
         check(!inside && distance>=Math.max(s.x,s.z)-.025,'树冠入墙',level,b.id,i);
       }
     }
-    result.crowns[level]=leaves.count;
+    result.crowns[level]=batches.reduce((sum,mesh)=>sum+mesh.count,0);
+    check(result.crowns[level]>=environment.vegetationSpots.length, '缺少树冠',level);
   }
   environment.setQuality('low');
   result.trees=scene.getObjectByName('树干').count;

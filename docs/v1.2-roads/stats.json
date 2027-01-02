@@ -1,0 +1,73 @@
+{
+  "errors": [],
+  "views": [
+    {
+      "file": "01-east-lawn-lake.png",
+      "view": [
+        195,
+        130,
+        85,
+        240,
+        -45
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 202,
+        "triangles": 1931556,
+        "bootMs": 4969
+      },
+      "pngBytes": 1278926
+    },
+    {
+      "file": "02-west-north-roads.png",
+      "view": [
+        -180,
+        145,
+        5,
+        -185,
+        -125
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 171,
+        "triangles": 2388981,
+        "bootMs": 4969
+      },
+      "pngBytes": 1257509
+    },
+    {
+      "file": "03-west-south-xiangzhang.png",
+      "view": [
+        -260,
+        135,
+        290,
+        -270,
+        155
+      ],
+      "stats": {
+        "frameMs": 20,
+        "calls": 209,
+        "triangles": 2619473,
+        "bootMs": 4969
+      },
+      "pngBytes": 1160391
+    },
+    {
+      "file": "04-campus-overview-roads.png",
+      "view": [
+        -10,
+        710,
+        685,
+        -10,
+        20
+      ],
+      "stats": {
+        "frameMs": 9,
+        "calls": 471,
+        "triangles": 2313334,
+        "bootMs": 4969
+      },
+      "pngBytes": 1072664
+    }
+  ]
+}

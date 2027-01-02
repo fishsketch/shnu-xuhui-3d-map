@@ -1,39 +1,15 @@
 """Dedicated L1 procedural builders for 徐汇图书馆主馆 (west-lib-main) & 老图书馆 (west-lib-old)."""
 from __future__ import annotations
 
-import math
 from typing import Sequence
 import bpy
 import bmesh
 from mathutils import Matrix
 
 from ..lib.coords import Pt2, compute_obb_frame, ensure_ccw
-from ..lib.facade import add_box_to_bm, add_wall_bay_detail, extrude_polygon_to_bm, offset_poly_simple
+from ..lib.facade import Facade, add_box_to_bm, add_wall_bay_detail, extrude_polygon_to_bm, offset_poly_simple
 from ..lib.roof import add_pitched_bar_roof_into_bm, build_flat_roof_into_bm
-
-
-def _add_oriented_sign(
-    bm: bmesh.types.BMesh,
-    cx: float,
-    cy: float,
-    cz: float,
-    w: float,
-    h: float,
-    ux: float,
-    uy: float,
-    mat_idx: int,
-) -> None:
-    """Create a vertical signboard quad facing outward along (uy, -ux) when (ux, uy) runs CCW."""
-    uv_lay = bm.loops.layers.uv.verify()
-    hw, hh = w * 0.5, h * 0.5
-    v0 = bm.verts.new((cx - ux * hw, cy - uy * hw, cz - hh))
-    v1 = bm.verts.new((cx + ux * hw, cy + uy * hw, cz - hh))
-    v2 = bm.verts.new((cx + ux * hw, cy + uy * hw, cz + hh))
-    v3 = bm.verts.new((cx - ux * hw, cy - uy * hw, cz + hh))
-    f = bm.faces.new([v0, v1, v2, v3])
-    f.material_index = mat_idx
-    for loop, uv in zip(f.loops, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]):
-        loop[uv_lay].uv = uv
+from .porticos import build_portico
 
 
 def build_west_lib_main(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material], detail_level: str = "lod0") -> bpy.types.Object:
@@ -60,80 +36,68 @@ def build_west_lib_main(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mat
         "mullion": idx("dark_wood"),
         "glass": idx("window_glass"),
         "roof_flat": idx("dark_concrete"),
+        "frost": idx("frosted_glass"),
         "sign": idx("sign_lib_main"),
     }
 
     bm = bmesh.new()
-    bm.loops.layers.uv.verify()
-
     extrude_polygon_to_bm(bm, offset_poly_simple(pts, 0.20), 0.0, plinth_h, mats["plinth"])
     extrude_polygon_to_bm(bm, pts, plinth_h, wall_top, mats["wall"])
 
-    n = len(pts)
-    for i in range(n):
-        add_wall_bay_detail(
-            bm, pts[i], pts[(i + 1) % n], plinth_h, levels, fh, 4.2,
-            mats, spandrel_mat="trim", ground_brick=False, detail_level=detail_level,
-        )
-        # Continuous horizontal ribbon-band molding at each floor slab
+    # 64277: uninterrupted reading-room strips alternate with the high, closely spaced
+    # stacks windows. The return at the east lobby is a mostly solid staircase.
+    if len(pts) != 17:
+        raise ValueError("Recheck library facade edges against the new footprint")
+    walls = [Facade(bm, a, pts[(i+1) % len(pts)], mats, detail_level) for i,a in enumerate(pts)]
+    for i, wall in enumerate(walls):
+        w = wall.length
         if detail_level != "lod2":
-            p0, p1 = pts[i], pts[(i + 1) % n]
-            dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-            elen = math.hypot(dx, dy)
-            if elen >= 4.0:
-                ang = math.atan2(dy, dx)
-                ux, uy = dx / elen, dy / elen
-                nx, ny = uy, -ux
-                mx = 0.5 * (p0[0] + p1[0]) + nx * 0.14
-                my = 0.5 * (p0[1] + p1[1]) + ny * 0.14
-                for lv in range(1, levels):
-                    add_box_to_bm(bm, mx, my, plinth_h + lv * fh, elen + 0.20, 0.22, 0.24, ang, mats["trim"])
-
-    build_flat_roof_into_bm(bm, pts, wall_top, mats["trim"], mats["roof_flat"], mats["trim"], detail_level)
-
-    # Stepped reading-room penthouse safely centered on the eastern main wing
-    wing_ang = math.radians(-170.07)
-    add_box_to_bm(bm, 18.0, 2.0, wall_top + 1.5, 16.0, 10.0, 3.0, wing_ang, mats["wall"])
-    add_box_to_bm(bm, 18.0, 2.0, wall_top + 3.18, 16.8, 10.8, 0.36, wing_ang, mats["trim"])
-
-    # Find east-plaza entrance edge closest to local (40.45, 16.83)
-    best_i = 0
-    best_d = 1e9
-    for i in range(n):
-        p0, p1 = pts[i], pts[(i + 1) % n]
-        elen = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-        if elen < 10.0:
-            continue
-        mx, my = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
-        d = math.hypot(mx - 40.45, my - 16.83)
-        if d < best_d:
-            best_d = d
-            best_i = i
-
-    p0, p1 = pts[best_i], pts[(best_i + 1) % n]
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-    elen = math.hypot(dx, dy) or 1.0
-    ang_e = math.atan2(dy, dx)
-    ux, uy = dx / elen, dy / elen
-    nx, ny = uy, -ux
-    ex, ey = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
-
-    # 4-column cantilevered white portico + steps + glazed entrance + plaque
-    portico_w = min(18.0, elen - 1.2)
-    portico_d = 4.6
-    canopy_z = 7.4
-    for s in range(3):
-        sh = 0.22 * (3 - s)
-        add_box_to_bm(bm, ex + nx * (1.2 + s * 0.35), ey + ny * (1.2 + s * 0.35), sh * 0.5, portico_w * 0.85, 2.2 + s * 0.5, sh, ang_e, mats["plinth"])
-    add_box_to_bm(bm, ex + nx * 0.14, ey + ny * 0.14, 3.6, portico_w * 0.72, 0.24, 5.8, ang_e, mats["glass"])
-    add_box_to_bm(bm, ex + nx * (portico_d * 0.5), ey + ny * (portico_d * 0.5), canopy_z + 0.55, portico_w, portico_d, 1.1, ang_e, mats["trim"])
-    for k in range(4):
-        u = (k / 3.0 - 0.5) * (portico_w - 2.2)
-        px = ex + ux * u + nx * (portico_d - 0.75)
-        py = ey + uy * u + ny * (portico_d - 0.75)
-        add_box_to_bm(bm, px, py, canopy_z * 0.5, 0.68, 0.68, canopy_z, ang_e, mats["trim"])
+            wall.box("trim", 0, 0.08, wall_top+0.65, w+0.25, 0.32, 0.20)
+        for level in range(levels):
+            base = plinth_h+level*fh
+            z = base+fh*0.51
+            if detail_level == "lod0":
+                wall.panel("plinth", 0, 0.023, base+fh-0.16, w, 0.028)
+            if w < 5.2 or (i == 0 and level == 0):
+                continue
+            if i in (4, 7, 11, 13):
+                wall.window(0, z-0.25, 1.56, 2.32, lights=2, frame="trim")
+            elif i == 15:
+                if level <= 1:
+                    wall.window(-w*0.25, z, 2.6, 0.88, lights=2, transom=False)
+                elif level == 2:
+                    wall.ribbon(0, z, w-0.95, 1.68, pitch=1.24)
+                else:
+                    for k in range(10):
+                        wall.window((k-4.5)*1.43, z, 0.88, 2.25, lights=1, frame="trim", sill=False)
+            elif i == 16:
+                if level == 0:
+                    wall.box("wall", 0, 0.89, 2.31, w-0.7, 1.8, 4.62)
+                    wall.ribbon(0, 2.31, w-1.85, 3.18, pitch=2.7, glass="frost", v=1.8)
+                    wall.box("trim", 0, 1.32, 4.63, w-0.12, 2.86, 0.46)
+                elif level == 2:
+                    wall.ribbon(0, z, w-0.68, 1.68)
+            else:
+                margin = 0.72 if w > 15 else 1.1
+                if i == 0 and level == 1:
+                    z += 0.18
+                wall.ribbon(0, z, w-2*margin, 1.72 if level else 2.1, pitch=1.21)
+                if detail_level == "lod0" and w > 16:
+                    for k in (-1, 1):
+                        wall.box("trim", k*(w-2*margin)/4, 0.12, z, 0.15, 0.24, 1.82 if level else 2.16)
+    build_flat_roof_into_bm(bm, pts, wall_top, mats["wall"], mats["roof_flat"], mats["trim"], "lod2")
+    for i, offset, length, depth, height in ((1, 0, 12.6, 6.0, 2.65), (14, 5, 13.2, 6.8, 3.2), (10, 0, 8, 4.6, 1.95)):
+        wall = walls[i]
+        wall.box("wall", offset, -depth/2-2, wall_top+height/2, length, depth, height)
+        wall.box("trim", offset, -depth/2-2, wall_top+height, length+0.52, depth+0.52, 0.21)
+        if detail_level != "lod2":
+            for k in (-1, 0, 1):
+                wall.panel("roof_flat", offset+k*1.85, -1.97, wall_top+height*0.65, 1.54, 0.7)
+    entry = walls[0]
+    build_portico(entry, "west-lib-main")
     if detail_level != "lod2":
-        _add_oriented_sign(bm, ex + nx * 0.25, ey + ny * 0.25, 9.6, 12.0, 1.45, ux, uy, mats["sign"])
+        entry.box("wall", 0, 4.67, 4.7, 6.88, 0.22, 0.99)
+        entry.sign(0, 4.81, 4.7, 6.72, 0.93)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"west-lib-main_{detail_level}")
@@ -177,8 +141,6 @@ def build_west_lib_old(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mate
     }
 
     bm = bmesh.new()
-    bm.loops.layers.uv.verify()
-
     add_box_to_bm(bm, 0.0, 0.0, plinth_h * 0.5, length + 0.36, width + 0.36, plinth_h, 0.0, mats["plinth"])
     add_box_to_bm(bm, 0.0, 0.0, plinth_h + (wall_top - plinth_h) * 0.5, length, width, wall_top - plinth_h, 0.0, mats["wall"])
 
@@ -192,11 +154,16 @@ def build_west_lib_old(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mate
     # South entrance (-Y in OBB frame, matching photo 62094 dark granite pillars & canopy)
     add_box_to_bm(bm, 0.0, -hw - 1.5, 4.65, 11.2, 3.2, 0.55, 0.0, mats["trim"])
     add_box_to_bm(bm, 0.0, -hw - 1.5, 4.95, 11.5, 3.4, 0.14, 0.0, mats["dark"])
-    add_box_to_bm(bm, 0.0, -hw - 0.10, 2.5, 7.6, 0.16, 3.6, 0.0, mats["glass"])
+    south = Facade(bm, rect[0], rect[1], mats, detail_level)
+    south.box("dark",0,0.15,2.39,9.3,0.30,4.2)
+    south.ribbon(0,2.43,8.8,3.78,pitch=1.1,frame="mullion",v=0.31)
+    for k in range(4):
+        south.box("plinth",0,0.58+0.34*k,0.068*(4-k),9.8+k*0.25,0.345,0.136*(4-k))
     for px in (-4.4, -2.2, 2.2, 4.4):
         add_box_to_bm(bm, px, -hw - 2.6, 2.35, 0.56, 0.56, 4.4, 0.0, mats["dark"])
     if detail_level != "lod2":
-        _add_oriented_sign(bm, 0.0, -hw - 3.16, 4.7, 5.2, 0.86, 1.0, 0.0, mats["sign"])
+        south.box("dark",0,3.18,4.7,5.28,0.18,0.88)
+        south.sign(0,3.29,4.7,5.2,0.82)
 
     add_pitched_bar_roof_into_bm(
         bm, cx=0.0, cy=0.0, length=length, width=width, angle=0.0,

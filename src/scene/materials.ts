@@ -203,10 +203,26 @@ export function createCityGroundMaterial(): THREE.MeshStandardMaterial {
   );
 }
 
-/** 树池 / 花坛里的深色种植土 */
+/** 树池的石质边框、四片排水篦和树干根部的裸土。 */
 export function createSoilMaterial(): THREE.MeshStandardMaterial {
+  const [canvas,c]=makeCanvas(256,256);
+  c.fillStyle='#a9a397';
+  c.fillRect(0,0,256,256);
+  c.fillStyle='#343834';
+  c.fillRect(12,12,232,232);
+  c.translate(128,128);
+  for(let i=0;i<4;i++){
+    c.fillStyle='#636960';
+    c.fillRect(2,2,111,111);
+    c.fillStyle='#262b26';
+    for(let x=9;x<111;x+=9)for(let y=7;y<100;y+=26)c.fillRect(x,y,4,21);
+    c.rotate(Math.PI/2);
+  }
+  c.beginPath(); c.arc(0,0,57,0,Math.PI*2);
+  c.fillStyle='#433a30'; c.fill();
+  c.strokeStyle='#77796f'; c.lineWidth=5; c.stroke();
   return new THREE.MeshStandardMaterial({
-    color: 0x5a4a3a,
+    map:toTexture(canvas,{clamp:true}),
     roughness: 0.98,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -379,14 +395,27 @@ export function createSidewalkMaterial(kind: 'campus' | 'city' | 'footway', widt
 }
 
 /** 广场 / 散水 / 湖滨步道：世界坐标 UV（米） */
-export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'apron' | 'walkway'): THREE.MeshStandardMaterial {
+export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'court' | 'apron' | 'walkway'): THREE.MeshStandardMaterial {
   const tile = kind === 'brick-paver' ? 1.6 : 2.4;
   const size = 512;
   const pxPerM = size / tile;
   const [canvas, ctx] = makeCanvas(size, size);
   const [bump, bctx] = makeCanvas(size, size);
   const rand = seededRandom(kind.length * 31 + 7);
-  if (kind === 'brick-paver') {
+  if (kind === 'court') {
+    // 教苑楼 64287 右侧地坪，灰褐方砖中嵌一砖宽的米色线带。
+    ctx.fillStyle='#716a5e';
+    ctx.fillRect(0,0,size,size);
+    for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+      const light=!r || !c;
+      const base=light?[201,188,159]:[155,136,121];
+      const shade=(rand()-.5)*20;
+      ctx.fillStyle='rgb('+base.map(v=>v+shade).join(',')+')';
+      ctx.fillRect(c*64+1,r*64+1,62,62);
+      bctx.fillStyle='#bbbbbb';
+      bctx.fillRect(c*64+1,r*64+1,62,62);
+    }
+  } else if (kind === 'brick-paver') {
     ctx.fillStyle = '#9e4c3b';
     ctx.fillRect(0, 0, size, size);
     const bw = 0.4 * pxPerM;
@@ -400,7 +429,7 @@ export function createPavingMaterial(kind: 'stone-grid' | 'brick-paver' | 'apron
     }
   } else {
     const base = kind === 'walkway' ? [208, 202, 190] : kind === 'apron' ? [204, 200, 192] : [214, 210, 202];
-    ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+    ctx.fillStyle = '#9f9b92';
     ctx.fillRect(0, 0, size, size);
     const n = 4;
     const cell = size / n;
@@ -646,6 +675,19 @@ export function createWaterMaterial(): THREE.ShaderMaterial {
 
 /** 大气渐变天空球：随相机移动，地平线以下渐变为地面雾色 */
 export function createSkyMaterial(): THREE.ShaderMaterial {
+  // 预合成多尺度云纹。天空与云共用一个球面，低角度看向地平线时逐渐隐入薄雾。
+  const size = 512;
+  const data = new Uint8Array(size*size);
+  const layers = [5,11,23,49,97].map((freq,k)=>makeTileableNoise(size,freq,417+k*61));
+  for(let i=0;i<data.length;i++) {
+    data[i] = Math.round(255*(.44*layers[0][i]+.26*layers[1][i]+.16*layers[2][i]+.09*layers[3][i]+.05*layers[4][i]));
+  }
+  const cloud = new THREE.DataTexture(data,size,size,THREE.RedFormat);
+  cloud.wrapS=cloud.wrapT=THREE.RepeatWrapping;
+  cloud.generateMipmaps=true;
+  cloud.magFilter=THREE.LinearFilter;
+  cloud.minFilter=THREE.LinearMipmapLinearFilter;
+  cloud.needsUpdate=true;
   return new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -656,6 +698,9 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uSunDir: { value: new THREE.Vector3(0.45, 0.72, 0.42).normalize() },
       uSunColor: { value: new THREE.Color(0xfff3d6) },
       uSunGlow: { value: 1.0 },
+      uCloud: { value: cloud },
+      uCloudColor: { value: new THREE.Color(0xffffff) },
+      uCloudTime: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
@@ -671,6 +716,9 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform float uSunGlow;
+      uniform sampler2D uCloud;
+      uniform vec3 uCloudColor;
+      uniform float uCloudTime;
       varying vec3 vDir;
       void main() {
         vec3 dir = normalize(vDir);
@@ -680,6 +728,12 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
           col = mix(uHorizon, uGround, clamp(-h * 5.0, 0.0, 1.0));
         }
         float sd = max(dot(dir, uSunDir), 0.0);
+        if (h > 0.02) {
+          vec2 p = dir.xz / (h + .04) * vec2(.19,.24) + vec2(uCloudTime*.00065, .12);
+          float density = .71*texture2D(uCloud,p).r + .29*texture2D(uCloud,p*3.47+.24).r;
+          float mask = smoothstep(.49,.69,density)*smoothstep(.02,.33,h);
+          col = mix(col, uCloudColor*(.83+.37*density+.24*sd), mask*.83);
+        }
         col += uSunColor * (pow(sd, 420.0) * 1.4 + pow(sd, 10.0) * 0.16 * uSunGlow);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -1154,13 +1208,42 @@ export function createLightPoolTexture(): THREE.CanvasTexture {
 // 植被材质（叶片团簇 / 树皮 / 地面投影）
 // ---------------------------------------------------------------------------
 
+/** 树梢透明贴片，枝条、叶片主脉和间隙使用带覆盖率的纹理。 */
+export function createTwigMaterial(): THREE.MeshStandardMaterial {
+  const [canvas,ctx]=makeCanvas(256,256);
+  const rand=seededRandom(64278);
+  ctx.lineCap='round';
+  for (let i=-3;i<=3;i++){
+    const length=174+rand()*65-Math.abs(i)*14;
+    const angle=i*.32;
+    const sx=128+i*5, sy=241;
+    const dx=Math.sin(angle)*length*.68,dy=-Math.cos(angle)*length;
+    ctx.strokeStyle='#69654a';
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+dx,sy+dy); ctx.stroke();
+    for(let j=0;j<20;j++){
+      const t=.19+.81*j/20;
+      const a=angle+(j%2?1:-1)*(.64+rand()*.73);
+      const l=10+rand()*11;
+      const shade=Math.floor(131+rand()*109);
+      ctx.fillStyle='rgb('+shade+','+(shade+12)+','+(shade-15)+')';
+      ctx.beginPath();
+      ctx.ellipse(sx+t*dx+Math.sin(a)*l*.82,sy+t*dy-Math.cos(a)*l*.82,l*.45,l,a,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  return new THREE.MeshStandardMaterial({map:toTexture(canvas,{clamp:true}),alphaTest:.36,
+    side:THREE.DoubleSide,roughness:.88,metalness:0});
+}
+
 /** 无缝平铺叶片团簇贴图与凹凸图，与实例色和顶点 AO 相乘呈现柔和茂密树冠 */
 export function createFoliageMaterial(): THREE.MeshStandardMaterial {
   const size = 512;
   const [canvas, ctx] = makeCanvas(size, size);
   const [bump, bctx] = makeCanvas(size, size);
   const rand = seededRandom(307);
-  ctx.fillStyle = '#6c7862';
+  // 叶簇的间隙留给天空和后层枝叶。缩小时 mipmap 将细小空隙混合成连续远景。
+  ctx.fillStyle = 'rgba(108,120,98,0.16)';
   ctx.fillRect(0, 0, size, size);
   bctx.fillStyle = '#484848';
   bctx.fillRect(0, 0, size, size);
@@ -1201,11 +1284,41 @@ export function createFoliageMaterial(): THREE.MeshStandardMaterial {
     color: 0xffffff,
     map: toTexture(canvas, { repeat: [3, 2] }),
     bumpMap: toTexture(bump, { color: false, repeat: [3, 2] }),
-    bumpScale: 0.14,
+    bumpScale: 0.055,
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
     vertexColors: true,
     roughness: 0.82,
     metalness: 0,
     flatShading: false,
+  });
+}
+
+/** 三股下垂的小枝共用一张透明裁切贴图，沿曲面展开。 */
+export function createWillowMaterial(): THREE.MeshStandardMaterial {
+  const [canvas,ctx]=makeCanvas(128,512);
+  const rng=seededRandom(64286);
+  for (const x of [34,64,94]) {
+    const length=410+rng()*100;
+    const stem=(y:number)=>x+Math.sin(y*0.026+x)*6;
+    ctx.strokeStyle='#52602e';
+    ctx.lineWidth=2.8;
+    ctx.beginPath();
+    for(let y=0;y<length;y+=4) ctx.lineTo(stem(y),y);
+    ctx.stroke();
+    for(let y=2;y<length-18;y+=7+rng()*6) {
+      const side=rng()<0.5?-1:1, w=side*(9+rng()*16), h=15+rng()*24;
+      const u=stem(y);
+      ctx.fillStyle=`hsl(${79+rng()*18} 42% ${32+rng()*27}%)`;
+      ctx.beginPath();
+      ctx.moveTo(u,y);
+      ctx.quadraticCurveTo(u+w*1.1,y+h*0.24,u+w,y+h);
+      ctx.quadraticCurveTo(u+w*0.43,y+h*0.59,u,y);
+      ctx.fill();
+    }
+  }
+  return new THREE.MeshStandardMaterial({
+    map:toTexture(canvas,{clamp:true}), alphaTest:0.36, side:THREE.DoubleSide, roughness:0.93,
   });
 }
 

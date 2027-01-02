@@ -54,6 +54,7 @@
   - [东部学思湖与教学楼群](final/web-04-east-lake-halls.png) · [东部南区与剧院/紫薇苑](final/web-05-east-south.png) · [西部一教/二教/化学/体化区](final/web-06-west-core.png)
   - [西部新老图/香樟苑/公寓群](final/web-07-west-lib-living.png) · [校园人视近景漫游](final/web-08-roam-street.png)
 - **多时段光照预设**：[黄昏](final/web-09-sunset.png) · [细雨](final/web-10-rain.png) · [夜景](final/web-11-night.png)
+- **`v1.1` 卫星图校准微尺度升级专项**：[冠生园路三岔口](v1.1-details/01-guanshengyuan-t-junction.png) · [三教与学思湖入口](v1.1-details/02-sanjiao-lake-entrance.png) · [香樟苑东广场](v1.1-details/03-xiangzhang-plaza.png) · [学人路学生生活区大门](v1.1-details/04-gate-life-dorms.png) · [钦州南路复合路口](v1.1-details/05-qinzhou-composite-south-gate.png) · [东区红瓦宿舍与紫薇苑](v1.1-details/06-east-dorms-ziweiyuan.png) · [体化楼与二教广场](v1.1-details/07-west-core-tihua-erjiao.png)
 - **性能与 QA 数据**：[stats.json](final/stats.json) · [qa-report.json](final/qa-report.json)
 
 ---

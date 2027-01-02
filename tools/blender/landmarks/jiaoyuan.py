@@ -8,7 +8,8 @@ import bpy
 import bmesh
 
 from ..lib.coords import Pt2, compute_obb_frame, ensure_ccw
-from ..lib.facade import add_box_to_bm, add_wall_bay_detail, extrude_polygon_to_bm, offset_poly_simple
+from .porticos import build_portico
+from ..lib.facade import Facade, add_box_to_bm, extrude_polygon_to_bm, offset_poly_simple
 from ..lib.roof import build_flat_roof_into_bm
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -80,6 +81,7 @@ def _setup_mats(mat_map: dict[str, bpy.types.Material]):
         "trim": idx("cream_plaster"),
         "mullion": idx("dark_wood"),
         "glass": idx("window_glass"),
+        "frost": idx("frosted_glass"),
         "roof_flat": idx("dark_concrete"),
     }
     return mat_list, mats
@@ -96,53 +98,109 @@ def build_jiaoyuan_main(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Mat
     mat_list, mats = _setup_mats(mat_map)
     bm = bmesh.new()
 
-    # 1. Granite plinth & 6F creamy-ivory wing
-    extrude_polygon_to_bm(bm, offset_poly_simple(pts, 0.20), 0.0, plinth_h, mats["plinth"])
-    extrude_polygon_to_bm(bm, pts, plinth_h, pod_h, mats["wall"])
+    if len(pts) != 12:
+        raise ValueError("Recheck A-block, connector and south wing after footprint change")
+    mats["sign"] = len(mat_list)
+    mat_list.append(mat_map["sign_jiaoyuan"])
+    extrude_polygon_to_bm(bm, offset_poly_simple(pts, 0.18), 0.0, plinth_h, mats["plinth"])
+    # Split along the two interior seams. The long glazing on A continues past the
+    # gallery roof without a horizontal break or a second parapet at podium height.
+    tower = [pts[i] for i in (9, 6, 7, 8)]
+    podium = [pts[i] for i in (0, 1, 2, 3, 4, 5, 10, 11)]
+    extrude_polygon_to_bm(bm, podium, plinth_h, pod_h, mats["wall"])
+    extrude_polygon_to_bm(bm, tower, plinth_h, tw_h, mats["sandstone"])
+    for poly, top in ((podium, pod_h), (tower, tw_h)):
+        build_flat_roof_into_bm(bm, poly, top, mats["trim"], mats["roof_flat"], mats["trim"], "lod2")
 
-    for i in range(len(pts)):
-        add_wall_bay_detail(
-            bm,
-            pts[i],
-            pts[(i + 1) % len(pts)],
-            plinth_h,
-            spec["podium"]["levels"],
-            (pod_h - plinth_h) / spec["podium"]["levels"],
-            3.9,
-            mats,
-            spandrel_mat="sandstone",
-            ground_brick=False,
-            detail_level=detail_level,
-        )
-    build_flat_roof_into_bm(bm, pts, pod_h, mats["trim"], mats["roof_flat"], mats["trim"], detail_level)
+    fine = detail_level == "lod0"
+    # Photo 61850: west stair, projecting continuous sill bands and fully glazed end bays.
+    floors = spec["tower"]["levels"]
+    fh = (tw_h-plinth_h)/floors
+    faces = [Facade(bm, a, tower[(i+1)%4], mats, detail_level) for i,a in enumerate(tower)]
+    for i, wall in enumerate(faces):
+        w = wall.length
+        wall.box("trim", 0, 0.25, tw_h+0.48, w+1.26, 0.85, 0.38)
+        for level in range(floors):
+            base = plinth_h+level*fh
+            z = base+fh*0.52
+            if i == 3:
+                if level < floors-1:
+                    for u in (-1.95, 1.95):
+                        wall.window(u, z, 0.92, 1.72, frame="trim", lights=1, sill=False)
+                if level % 3 == 1:
+                    wall.box("trim", 0, 0.08, base, w, 0.22, 0.16)
+                continue
+            if i == 1:
+                wall.ribbon(0, z, w-0.48, 2.1, pitch=1.3, frame="mullion")
+                wall.box("trim", 0, 0.37, base+0.28, w+1.52, 0.88, 0.26)
+                continue
+            sign = 1 if i == 0 else -1
+            if level < floors-1:
+                wall.window(sign*(3.35-w/2), z, 1.85, 0.95, lights=2, transom=False, sill=False)
+            wall.ribbon(sign*3.41, z, w-7.38, 2.1, pitch=1.27, frame="mullion")
+            wall.box("trim", sign*3.21, 0.365, base+0.28, w-5.48, 0.88, 0.26)
+            if detail_level != "lod2":
+                wall.box("wall", sign*3.21, 0.18, base+fh-0.18, w-6.34, 0.44, 0.23)
+                for u in (-12.9, -6.44, 0, 6.44, 12.9):
+                    wall.box("sandstone", sign*3.41+u, 0.18, z, 0.18, 0.36, 2.46)
+            if fine and 1 <= level < floors-1:
+                # The small condenser units sit on the sill, outside the narrow opening lights.
+                for u in (-11.95, 7.33):
+                    x = sign*(3.41+u)
+                    wall.box("wall", x, 0.43, base+0.75, 0.89, 0.36, 0.65)
+                    wall.panel("roof_flat", x-0.07, 0.625, base+0.75, 0.54, 0.45)
+                    for k in range(-2, 3):
+                        wall.panel("trim", x-0.07, 0.635, base+0.75+0.078*k, 0.54, 0.028)
 
-    # 2. North-West 12F High-Rise Tower (A座) rising on the exact rotated north wing of jiaoyuan
-    import math
-    tw_poly = ensure_ccw([(-33.50, 19.44), (9.12, 19.19), (9.18, 29.63), (-33.48, 29.88)])
-    tw_ang = math.atan2(19.19 - 19.44, 9.12 - (-33.50))  # ~ -0.0059 rad
-    extrude_polygon_to_bm(bm, tw_poly, pod_h, tw_h, mats["sandstone"])
-    tw_levels = 5  # upper 5 floors above podium
-    tw_fh = (tw_h - pod_h) / tw_levels
-    for i in range(4):
-        add_wall_bay_detail(
-            bm,
-            tw_poly[i],
-            tw_poly[(i + 1) % 4],
-            pod_h,
-            tw_levels,
-            tw_fh,
-            3.8,
-            mats,
-            spandrel_mat="trim",
-            ground_brick=False,
-            detail_level=detail_level,
-        )
-    # Tower cornice & stepped elevator crown aligned to tw_ang
-    tw_cx, tw_cy = -12.17, 24.54
-    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + 0.35, 43.2, 11.1, 0.70, tw_ang, mats["trim"])
-    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + 0.05, 41.8, 9.8, 0.10, tw_ang, mats["roof_flat"])
-    add_box_to_bm(bm, tw_cx, tw_cy, tw_h + (tw_crown - tw_h) * 0.5, 16.5, 6.2, tw_crown - tw_h, tw_ang, mats["sandstone"])
-    add_box_to_bm(bm, tw_cx, tw_cy, tw_crown + 0.22, 17.4, 7.0, 0.44, tw_ang, mats["trim"])
+    front = faces[0]
+    core = 3.18-front.length/2
+    front.box("wall", core, -5.2, tw_h+0.32, 6.42, 10.75, 7.65)
+    front.box("trim", core, -5.2, tw_crown, 7.95, 12.24, 0.38)
+    front.box("trim", core, -5.2, tw_h-3.49, 6.85, 11.14, 0.33)
+    front.box("wall", 1.2, -5.2, tw_h+1.08, 10.5, 5.6, 2.16)
+    front.box("trim", 1.2, -5.2, tw_h+2.16, 11.0, 6.1, 0.24)
+    if detail_level != "lod2":
+        front.ribbon(1.2, tw_h+1.39, 8.4, 0.82, pitch=1.05, frame="mullion", v=-2.4)
+
+    # 64287: deep courtyard bays, a glazed centre and shaded open galleries.
+    levels = spec["podium"]["levels"]
+    fh = (pod_h-plinth_h)/levels
+    for i in (0, 1, 2, 3, 4, 10, 11):
+        wall = Facade(bm, pts[i], pts[(i+1)%len(pts)], mats, detail_level)
+        w = wall.length
+        gallery = i == 10
+        wall.box("trim", 0, 0.32, pod_h+0.31, w+1.15, 0.96, 0.36)
+        bays = 8 if gallery else max(2,round(w/4.6))
+        bay = (w-0.6)/bays
+        for j in range(bays+1):
+            u = (j-bays/2)*bay
+            wall.box("wall", u, 0.39 if gallery else 0.11, pod_h/2, 0.57 if gallery else 0.39,
+                     0.84 if gallery else 0.31, pod_h)
+        for level in range(levels):
+            base = plinth_h+level*fh
+            for j in range(bays):
+                u = (j-(bays-1)/2)*bay
+                if gallery and abs(u)<7 and level < 2:
+                    continue
+                if gallery and abs(u)>10:
+                    wall.panel("roof_flat", u, 0.09, base+1.75, bay-0.48, fh-0.12)
+                    wall.box("sandstone", u, 0.41, base+0.42, bay-0.5, 0.65, 0.89)
+                    if detail_level != "lod2":
+                        wall.box("mullion", u, 0.68, base+1.16, bay-0.5, 0.07, 0.07)
+                        for p in (-1,0,1):
+                            wall.panel("mullion", u+p, 0.68, base+1, 0.06, 0.38)
+                elif gallery or i in (3, 4, 11):
+                    wall.ribbon(u, base+1.95, bay-0.35, 2.38, pitch=1.18, frame="mullion")
+                    wall.box("sandstone", u, 0.16, base+0.12, bay-0.32, 0.36, 1.1)
+                else:
+                    wall.window(u, base+1.82, bay-1.09, 1.81, lights=3)
+                    if detail_level != "lod2":
+                        wall.box("sandstone", u, 0.063, base+0.11, bay-0.3, 0.14, 0.37)
+        if gallery:
+            build_portico(wall, "jiaoyuan")
+            wall.box("sandstone", 0, 0.62, 7.16, 13.7, 0.54, 2.26)
+            if detail_level != "lod2":
+                wall.sign(0, 0.934, 7.42, 7.8, 1.59)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"jiaoyuan_{detail_level}")
@@ -175,19 +233,26 @@ def build_jiaoyuan_annex(
 
     fh = (height - plinth_h) / max(1, levels)
     for i in range(len(pts)):
-        add_wall_bay_detail(
-            bm,
-            pts[i],
-            pts[(i + 1) % len(pts)],
-            plinth_h,
-            levels,
-            fh,
-            3.8,
-            mats,
-            spandrel_mat="sandstone",
-            ground_brick=False,
-            detail_level=detail_level,
-        )
+        wall = Facade(bm, pts[i], pts[(i+1)%len(pts)], mats, detail_level)
+        w = wall.length
+        bays = max(2, round(w/4.51))
+        pitch = (w-1.35)/bays
+        wall.box("trim", 0, 0.31, height+0.44, w+1.34, 0.91, 0.32)
+        for lv in range(levels):
+            z = plinth_h+lv*fh
+            wall.box("sandstone", 0, 0.04, z+0.16, w+0.09, 0.11, 0.35)
+            for j in range(bays):
+                u = (j-(bays-1)/2)*pitch
+                if lv == levels-1:
+                    wall.ribbon(u, z+1.83, pitch-0.66, 1.95, frame="mullion", pitch=1.12)
+                else:
+                    for side in (-1, 1):
+                        wall.window(u+side*0.72, z+1.85, 1.08, 1.85, lights=1, frame="trim")
+        if w>20:
+            u = (bays//2-bays/2)*pitch
+            wall.box("sandstone", u, 0.2, height/2, 1.12, 0.48, height)
+            for side in (-1, 1):
+                wall.box("trim", u+side*0.52, 0.37, height/2, 0.16, 0.24, height)
     build_flat_roof_into_bm(bm, pts, height, mats["trim"], mats["roof_flat"], mats["trim"], detail_level)
 
     # Cantilevered white pergola trellis covering the roof

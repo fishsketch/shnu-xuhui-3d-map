@@ -6,7 +6,7 @@ import { CAMPUS_BUILDINGS, OSM_CAMPUS, VIEW_PRESETS } from './data/campusData';
 import { StudentAvatar } from './scene/avatar';
 import { buildAllCampusBuildings, type BuildingsBuildResult } from './scene/buildings';
 import { loadCampusGlbOverrides } from './scene/glbLoader';
-import { applyTimeOfDay, createCampusEnvironment, SkyEnvironmentBaker, type EnvironmentResult, type LightingRig } from './scene/environment';
+import { applyTimeOfDay, createCampusEnvironment, nightLevel, SkyEnvironmentBaker, type EnvironmentResult, type LightingRig } from './scene/environment';
 import { setTextureAnisotropy, setWetSurface } from './scene/materials';
 import { createWaterReflection } from './scene/waterReflection';
 import { createCampusTerrain, type TerrainResult } from './scene/terrain';
@@ -128,6 +128,8 @@ async function boot(): Promise<void> {
     shadowCam.near = 10;
     shadowCam.far = 1500;
     shadowCam.updateProjectionMatrix();
+    sunLight.shadow.normalBias = Math.min(0.30, extent / 1500);
+    sunLight.shadow.bias = -Math.min(0.0004, extent / 1800000);
     sunLight.target.position.set(cx, 0, cz);
     sunLight.target.updateMatrixWorld();
     sunLight.position.set(cx + sunDirection.x * 620, sunDirection.y * 620, cz + sunDirection.z * 620);
@@ -172,14 +174,16 @@ async function boot(): Promise<void> {
   const nightEmissive = [...terrain.nightEmissive, ...built.nightEmissive, ...avatar.nightEmissiveMaterials];
 
   let qualityLevel = readQuality();
+  let currentTime: TimeOfDay = readTime() ?? 'day';
   const glbCtrl = loadCampusGlbOverrides({
     scene,
     renderer,
     camera,
     quality: qualityLevel,
+    getNightLevel: () => nightLevel(currentTime),
     onBuildingReady: (id) => {
       if (id === 'xuesi-pavilion') terrain.setLegacyPavilionVisible(false);
-      else if (id === 'gate-west' || id === 'gate-east') terrain.setLegacyGateVisible(id, false);
+      else if (id.startsWith('gate-')) terrain.setLegacyGateVisible(id, false);
       else if (id === 'l3-city-west' || id === 'l3-city-east') terrain.setLegacyCityVisible(id, false);
       else built.setLegacyVisible(id, false);
     },
@@ -191,7 +195,6 @@ async function boot(): Promise<void> {
   let currentMode: AppMode = 'orbit';
   let selectedBuildingId: string | null = null;
   let activeRoute: NavRoute | null = null;
-  let currentTime: TimeOfDay = readTime() ?? 'day';
 
   const rig: LightingRig = {
     scene,
@@ -202,7 +205,6 @@ async function boot(): Promise<void> {
     waterMaterial: terrain.waterMaterial,
     nightEmissive,
     poolMaterial: terrain.poolMaterial,
-    cloudMaterial: environment.cloudMaterial,
     starMaterial: environment.starMaterial,
     renderer,
     sunDirection,
@@ -444,6 +446,7 @@ async function boot(): Promise<void> {
   }
 
   hud = new CampusHud(container, {
+    pinOccluded: (target) => roamCtrl.pinOccluded(target),
     onSearchOpen: () => roamCtrl.resetInput(),
     onSelectBuilding: (b) => selectAndHighlight(b),
     onFocusBuilding: (b) => {
@@ -599,7 +602,14 @@ async function boot(): Promise<void> {
       orbitCtrl.update(dt);
       const target = orbitCtrl.controls.target;
       minimap.updateMarker(target.x, target.z, Math.atan2(camera.position.x - target.x, camera.position.z - target.z));
-      focusShadows(-10, 20, 620);
+      const radius = camera.position.distanceTo(target);
+      if (radius < 260) {
+        // 固定几档阴影范围，避免连续缩放时阴影纹理在窗框和栏杆上爬动。
+        focusShadows(Math.round(target.x / 8)*8, Math.round(target.z / 8)*8,
+          radius < 85 ? 112 : radius < 160 ? 200 : 340);
+      } else {
+        focusShadows(-10, 20, 620);
+      }
     } else {
       roamCtrl.update(elapsed, dt);
       const rp = roamCtrl.getPosition();

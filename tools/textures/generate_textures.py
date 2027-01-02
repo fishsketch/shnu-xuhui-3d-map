@@ -338,6 +338,12 @@ def main() -> None:
     gen_sign_plaque("sign_foreign_n.png", "外语北大楼", "#7A2D24", "#F4D684")
     gen_sign_plaque("sign_foreign_s.png", "外语南大楼", "#7A2D24", "#F4D684")
     gen_sign_plaque("sign_lib_arts.png", "文科实验楼", "#7E2E26", "#F6DC8E")
+    gen_sign_plaque("sign_gate_life.png", "西部学生生活区 · 学人路门", "#2B3038", "#F0CE74")
+    gen_sign_plaque("sign_gate_east_south.png", "上海师范大学 · 钦州南路门", "#8B2D24", "#F5D684")
+    gen_sign_plaque("sign_gate_east_n.png", "东区北桥门", "#2B3038", "#EFE4C4")
+    gen_sign_plaque("sign_gate_east_s.png", "东区南桥门", "#2B3038", "#EFE4C4")
+    gen_sign_plaque("sign_gate_west_ne.png", "桂林路东北门", "#2B3038", "#EFE4C4")
+    gen_sign_plaque("sign_gate_hospital.png", "师大新村家属门", "#2B3038", "#EFE4C4")
     print(f"Generated PBR textures in {OUT_DIR} and WebP shared bank in {PUB_TEX_DIR}")
 
 

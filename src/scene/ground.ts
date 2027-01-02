@@ -223,6 +223,125 @@ function roadTangentAt(road: PreparedRoad, x: number, z: number): [number, numbe
   return [tx / len, tz / len];
 }
 
+/** 收集路口周围的发散路臂（单位方向 + 半宽） */
+function collectJunctionArms(
+  jx: number,
+  jz: number,
+  vehRoads: PreparedRoad[]
+): Array<{ dx: number; dz: number; half: number }> {
+  const raw: Array<{ dx: number; dz: number; half: number }> = [];
+  for (const r of vehRoads) {
+    const c = r.center;
+    if (c.length < 2) continue;
+    let bestSeg = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < c.length - 1; i++) {
+      const ax = c[i][0], az = c[i][1];
+      const bx = c[i + 1][0], bz = c[i + 1][1];
+      const dx = bx - ax, dz = bz - az;
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((jx - ax) * dx + (jz - az) * dz) / l2));
+      const d = Math.hypot(jx - (ax + dx * t), jz - (az + dz * t));
+      if (d < bestD) {
+        bestD = d;
+        bestSeg = i;
+      }
+    }
+    const tx = c[bestSeg + 1][0] - c[bestSeg][0];
+    const tz = c[bestSeg + 1][1] - c[bestSeg][1];
+    const len = Math.hypot(tx, tz) || 1;
+    const ux = tx / len;
+    const uz = tz / len;
+    const dStart = Math.hypot(jx - c[0][0], jz - c[0][1]);
+    const dEnd = Math.hypot(jx - c[c.length - 1][0], jz - c[c.length - 1][1]);
+    const endThresh = r.half + 2.5;
+    if (dStart <= endThresh && dStart <= dEnd) {
+      raw.push({ dx: ux, dz: uz, half: r.half + 0.02 });
+    } else if (dEnd <= endThresh) {
+      raw.push({ dx: -ux, dz: -uz, half: r.half + 0.02 });
+    } else {
+      raw.push({ dx: ux, dz: uz, half: r.half + 0.02 });
+      raw.push({ dx: -ux, dz: -uz, half: r.half + 0.02 });
+    }
+  }
+  // 去重近共线臂，保留较宽半幅
+  const dedup: Array<{ dx: number; dz: number; half: number }> = [];
+  for (const a of raw) {
+    const same = dedup.find((b) => a.dx * b.dx + a.dz * b.dz > 0.96);
+    if (same) {
+      same.half = Math.max(same.half, a.half);
+    } else {
+      dedup.push({ ...a });
+    }
+  }
+  dedup.sort((a, b) => Math.atan2(a.dz, a.dx) - Math.atan2(b.dz, b.dx));
+  return dedup;
+}
+
+/** 带真实路缘倒角的多路复合路口多边形，世界坐标 UV 无缝衔接 */
+function compositeJunctionGeometry(
+  jx: number,
+  jz: number,
+  arms: Array<{ dx: number; dz: number; half: number }>,
+  y: number,
+  filletScale: number,
+  tile = 6
+): THREE.BufferGeometry | null {
+  if (arms.length < 2) return null;
+  const pts: Pt[] = [];
+  const n = arms.length;
+  for (let i = 0; i < n; i++) {
+    const a = arms[i];
+    const b = arms[(i + 1) % n];
+    // 沿臂方向的左缘（a）与右缘（b）外侧法线
+    const aLeftX = -a.dz, aLeftZ = a.dx;
+    const bRightX = b.dz, bRightZ = -b.dx;
+    const pAx = jx + aLeftX * a.half, pAz = jz + aLeftZ * a.half;
+    const pBx = jx + bRightX * b.half, pBz = jz + bRightZ * b.half;
+    const denom = a.dx * b.dz - a.dz * b.dx;
+    const maxR = Math.max(a.half, b.half);
+    let cx: number, cz: number;
+    if (Math.abs(denom) < 0.22) {
+      cx = 0.5 * (pAx + pBx);
+      cz = 0.5 * (pAz + pBz);
+      pts.push([cx, cz]);
+      continue;
+    }
+    const rx = pBx - pAx, rz = pBz - pAz;
+    const t = (rx * b.dz - rz * b.dx) / denom;
+    cx = pAx + a.dx * t;
+    cz = pAz + a.dz * t;
+    const distC = Math.hypot(cx - jx, cz - jz);
+    if (distC > maxR * 2.15) {
+      const s = (maxR * 2.15) / distC;
+      cx = jx + (cx - jx) * s;
+      cz = jz + (cz - jz) * s;
+    }
+    const pullA = Math.min(filletScale, maxR * 0.72, Math.max(0.25, Math.hypot(cx - pAx, cz - pAz) * 0.65));
+    const pullB = Math.min(filletScale, maxR * 0.72, Math.max(0.25, Math.hypot(cx - pBx, cz - pBz) * 0.65));
+    const p0x = cx + a.dx * pullA, p0z = cz + a.dz * pullA;
+    const p2x = cx + b.dx * pullB, p2z = cz + b.dz * pullB;
+    for (let k = 0; k <= 4; k++) {
+      const u = k / 4;
+      const iu = 1 - u;
+      pts.push([
+        iu * iu * p0x + 2 * iu * u * cx + u * u * p2x,
+        iu * iu * p0z + 2 * iu * u * cz + u * u * p2z,
+      ]);
+    }
+  }
+  if (pts.length < 3) return null;
+  const geo = polygonGeometry(positiveWinding(pts), [], y);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = pos.getX(i) / tile;
+    uv[i * 2 + 1] = pos.getZ(i) / tile;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
 /** 两条带状道路交叉区域的精确平行四边形沥青补片，边线严格贴合路缘不溢出人行道 */
 function parallelogramPatchGeometry(
   x: number,
@@ -286,6 +405,7 @@ export function createGround(): GroundResult {
   const grassMat = createGrassMaterial();
   const stoneMat = createPavingMaterial('stone-grid');
   const brickPaverMat = createPavingMaterial('brick-paver');
+  const courtMat = createPavingMaterial('court');
   const apronMat = createPavingMaterial('apron');
   const walkwayMat = createPavingMaterial('walkway');
   const walkCampusMat = createSidewalkMaterial('campus', 1.8);
@@ -355,7 +475,7 @@ export function createGround(): GroundResult {
   baseMat.polygonOffset = false;
   const base = new THREE.Mesh(
     polygonGeometry([[-S,-S], [S,-S], [S,S], [-S,S]],
-      [water.canalPoly, water.riverPoly, water.lakeOuter, water.parkLake], 0),
+      [water.canalPoly, water.riverPoly, water.lakeOuter, water.parkLake, water.gardenPond], 0),
     baseMat
   );
   base.renderOrder = -9;
@@ -366,7 +486,7 @@ export function createGround(): GroundResult {
   // ---------- 2. 校园及相邻公园绿地 ----------
   col.add(grassMat, polygonGeometry(water.kangjianPark, [water.parkLake], Y.grass));
   col.add(grassMat, polygonGeometry(water.guilinPark, [], Y.grass));
-  col.add(grassMat, polygonGeometry(positiveWinding(westPoly), [], Y.grass));
+  col.add(grassMat, polygonGeometry(positiveWinding(westPoly), [water.gardenPond], Y.grass));
   col.add(grassMat, polygonGeometry(positiveWinding(eastPoly), [water.lakeOuter], Y.grass));
   {
     const guilinE = net.byId.get('guilin-e');
@@ -404,7 +524,7 @@ export function createGround(): GroundResult {
 
   // ---------- 3. 铺装：广场、湖滨步道、建筑散水、接触阴影 ----------
   for (const pl of CAMPUS_PLAZAS) {
-    col.add(pl.kind === 'brick-paver' ? brickPaverMat : stoneMat, polygonGeometry(pl.polygon, [], Y.paving));
+    col.add(pl.kind === 'court' ? courtMat : pl.kind === 'brick-paver' ? brickPaverMat : stoneMat, polygonGeometry(pl.polygon, [], Y.paving));
   }
   col.add(walkwayMat, polygonGeometry(water.lakeOuter, [offsetPolygon(water.lake, 0.72)], Y.paving));
   {
@@ -512,13 +632,22 @@ export function createGround(): GroundResult {
       const tA = roadTangentAt(rA, j.x, j.z);
       const tB = roadTangentAt(rB, j.x, j.z);
       const sinT = Math.abs(tA[0] * tB[1] - tA[1] * tB[0]);
-      if (sinT > 0.35) {
-        col.add(junction[top], parallelogramPatchGeometry(j.x, j.z, tA, rA.half + 0.02, tB, rB.half + 0.02, Y.road, 6));
-      } else {
+      if (sinT <= 0.35) {
         col.add(junction[top], discGeometry(j.x, j.z, Math.min(rA.half, rB.half) - 0.02, Y.road, 28, 6));
+      } else {
+        const arms = collectJunctionArms(j.x, j.z, vehRoads);
+        const filletScale = top === 'city' || top === 'arterial' ? 4.8 : 2.6;
+        const polyGeo = compositeJunctionGeometry(j.x, j.z, arms, Y.road, filletScale, 6);
+        col.add(
+          junction[top],
+          polyGeo ?? parallelogramPatchGeometry(j.x, j.z, tA, rA.half + 0.02, tB, rB.half + 0.02, Y.road, 6)
+        );
       }
     } else {
-      col.add(junction[top], discGeometry(j.x, j.z, j.radius, Y.road, 36, 6));
+      const arms = collectJunctionArms(j.x, j.z, vehRoads);
+      const filletScale = top === 'city' || top === 'arterial' ? 4.8 : 2.6;
+      const polyGeo = compositeJunctionGeometry(j.x, j.z, arms, Y.road, filletScale, 6);
+      col.add(junction[top], polyGeo ?? discGeometry(j.x, j.z, j.radius, Y.road, 36, 6));
     }
   }
 
@@ -745,6 +874,91 @@ export function createGround(): GroundResult {
         }
       }
     }
+
+    // 卫星图核对补充斑马线与停止线：冠生园路东向、钦州南路四向及校内高频人行过街口
+    const addCrosswalkAcrossRoad = (road: PreparedRoad | undefined, targetX: number, targetZ: number, stripeLen = 4.4) => {
+      if (!road) return;
+      const c = road.center;
+      let bestSeg = 0;
+      let bestD = Infinity;
+      let bestX = targetX;
+      let bestZ = targetZ;
+      for (let i = 0; i < c.length - 1; i++) {
+        const ax = c[i][0], az = c[i][1];
+        const bx = c[i + 1][0], bz = c[i + 1][1];
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((targetX - ax) * dx + (targetZ - az) * dz) / l2));
+        const px = ax + dx * t;
+        const pz = az + dz * t;
+        const d = Math.hypot(targetX - px, targetZ - pz);
+        if (d < bestD) {
+          bestD = d;
+          bestSeg = i;
+          bestX = px;
+          bestZ = pz;
+        }
+      }
+      let tx = c[bestSeg + 1][0] - c[bestSeg][0];
+      let tz = c[bestSeg + 1][1] - c[bestSeg][1];
+      const len = Math.hypot(tx, tz) || 1;
+      tx /= len;
+      tz /= len;
+      const rx = -tz;
+      const rz = tx;
+      const halfSpan = road.half - 0.25;
+      for (let u = -halfSpan + 0.35; u <= halfSpan - 0.35; u += 0.90) {
+        const cx = bestX + rx * u;
+        const cz = bestZ + rz * u;
+        col.add(
+          paintMat,
+          ribbonGeometry(
+            [
+              [cx - tx * (stripeLen * 0.5), cz - tz * (stripeLen * 0.5)],
+              [cx + tx * (stripeLen * 0.5), cz + tz * (stripeLen * 0.5)],
+            ],
+            0.45,
+            0,
+            Y.road + 0.006,
+            stripeLen
+          )
+        );
+      }
+      // 停止线
+      const sx = bestX - tx * (stripeLen * 0.5 + 1.4);
+      const sz = bestZ - tz * (stripeLen * 0.5 + 1.4);
+      col.add(
+        paintMat,
+        ribbonGeometry(
+          [
+            [sx - rx * halfSpan, sz - rz * halfSpan],
+            [sx + rx * halfSpan, sz + rz * halfSpan],
+          ],
+          0.36,
+          0,
+          Y.road + 0.006,
+          road.half * 2
+        )
+      );
+    };
+
+    addCrosswalkAcrossRoad(net.byId.get('guanshengyuan'), 80.5, -173.2, 4.4);
+    addCrosswalkAcrossRoad(net.byId.get('guilin-w'), 127.8, 307.0, 4.4);
+    addCrosswalkAcrossRoad(net.byId.get('guilin-e'), 137.4, 307.0, 4.4);
+    addCrosswalkAcrossRoad(net.byId.get('guilin-w'), 132.8, 342.0, 4.4);
+    addCrosswalkAcrossRoad(net.byId.get('guilin-e'), 142.6, 342.0, 4.4);
+    addCrosswalkAcrossRoad(net.byId.get('qinzhou-w1'), 117.0, 326.0, 4.2);
+    addCrosswalkAcrossRoad(net.byId.get('qinzhou-w2'), 117.0, 336.0, 4.2);
+    addCrosswalkAcrossRoad(net.byId.get('qinzhou-w1'), 152.0, 314.0, 4.2);
+    addCrosswalkAcrossRoad(net.byId.get('qinzhou-w2'), 152.0, 324.0, 4.2);
+    // 校内高频人行横道
+    addCrosswalkAcrossRoad(net.byId.get('gate-avenue'), 138.0, -49.6, 3.2);
+    addCrosswalkAcrossRoad(net.byId.get('yanhe'), 147.2, -60.5, 3.2);
+    addCrosswalkAcrossRoad(net.byId.get('yanhe'), 145.6, -40.5, 3.2);
+    addCrosswalkAcrossRoad(net.byId.get('lake-west'), 270.5, -42.0, 3.0);
+    addCrosswalkAcrossRoad(net.byId.get('xuesi-west'), -32.0, -16.5, 3.2);
+    addCrosswalkAcrossRoad(net.byId.get('xueqin'), -230.5, 118.0, 3.2);
+    addCrosswalkAcrossRoad(net.byId.get('canteen-road'), -244.0, 118.8, 3.0);
   }
 
   // ---------- 8. 减速带 ----------

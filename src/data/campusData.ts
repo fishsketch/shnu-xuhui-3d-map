@@ -58,6 +58,7 @@ const buildingPois: BuildingData[] = OSM_CAMPUS.buildings
       highlights: b.highlights,
       roamSpawn: customSpawn ?? [cx, 0, cz + spawnOffsetZ],
       cameraOffset: b.id === 'wenyuan' ? [22,31,89] : b.id === 'yijiao' ? [22,16,102]
+        : b.id === 'jiaoyuan' ? [-91,49,59] : b.id === 'west-lib-main' ? [78,44,48]
         : b.id === 'concert-hall' ? [-64,22,22] : [camDist * 0.55, camDist * 0.65, camDist * 0.78],
     };
   });
@@ -72,7 +73,7 @@ const extraPois: BuildingData[] = [
     zone: 'west',
     category: 'gate',
     position: [69.8, -38.8],
-    size: [2.4, 9.1, 34.8],
+    size: [2.4, 10.66, 34.8],
     isPrimaryLabel: true,
     description:
       '上海师范大学徐汇校区标志性正门（桂林路100号）。浅色门梁横跨中央通道，两侧是透空花格。沿学思西路向西可到一教和大操场。',

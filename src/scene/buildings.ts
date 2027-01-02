@@ -1,4 +1,6 @@
 import { buildMonuments } from './monuments';
+import porticos from '../../assets-src/landmarks/porticos.json';
+import college from '../../assets-src/landmarks/jiaoyuan.spec.json';
 import { FLOOR_HEIGHT } from '../data/floorHeights';
 import * as THREE from 'three';
 import { CAMPUS_BUILDINGS, OSM_CAMPUS } from '../data/campusData';
@@ -31,7 +33,6 @@ import {
   createFacadeMaterial,
   inscription,
   createFlatRoofMaterial,
-  createHollowLatticeMaterial,
   createSignboardMaterial,
   createTileRoofMaterial,
   type FacadeSpec,
@@ -117,15 +118,17 @@ const ROOF_STYLE: Record<BuildingStyle, RoofStyle> = {
 
 /** 重点地标的门斗规模（门宽 / 雨篷宽度 / 出挑 / 檐口高度 / 立柱数 / 匾额） */
 const GRAND: Record<string, EntranceSpec> = {
-  'concert-hall': { doorW: 10.6, canopyW: 15, depth: 5.6, canopyY: 6.4, canopyThick: 1.2, columns: 0, pillarW: 1.5, sign: '音 乐 厅' },
-  jiaoyuan: { doorW: 13, canopyW: 15, depth: 5.2, canopyY: 5.4, canopyThick: 1.1, columns: 2, pillarW: 0.7, sign: '教 苑 楼' },
-  'west-lib-main': { doorW: 15, canopyW: 19, depth: 6, canopyY: 7.6, canopyThick: 1.3, columns: 4, pillarW: 0.7 },
+  'concert-hall': { ...porticos['concert-hall'], sign: '音 乐 厅' },
+  jiaoyuan: { ...porticos.jiaoyuan, sign: '教 苑 楼' },
+  'west-lib-main': porticos['west-lib-main'],
   'west-lib-old': { doorW: 8, canopyW: 11, depth: 4, canopyY: 5.2, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '零点书房' },
-  'ball-gym': { doorW: 10, canopyW: 14, depth: 4.5, canopyY: 6.0, canopyThick: 0.8, columns: 2, pillarW: 0.7, sign: '球 类 馆' },
-  sanjiao: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.4, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '第三教学楼' },
-  sijiao: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.4, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '第四教学楼' },
-  liujiao: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.6, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '第六教学大楼' },
-  wujiao: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.4, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '第五教学楼' },
+  'ball-gym': { ...porticos['ball-gym'], sign: '球 类 馆' },
+  'tihua-hall': { ...porticos['tihua-hall'], sign: '体 化 楼' },
+  admin: { ...porticos.admin, sign: '综合办公楼' },
+  sanjiao: { ...porticos.sanjiao, sign: '第三教学楼' },
+  sijiao: { ...porticos.sijiao, sign: '第四教学楼' },
+  liujiao: { ...porticos.liujiao, sign: '第六教学大楼' },
+  wujiao: { ...porticos.wujiao, sign: '旅游学院' },
   'math-building': { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 5.0, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '化学实验楼' },
   'foreign-lang': { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.6, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '外语新大楼' },
   'foreign-lang-north': { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.6, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '外语北大楼' },
@@ -133,15 +136,15 @@ const GRAND: Record<string, EntranceSpec> = {
   no9: { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 5.0, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '学思园' },
   'west-conference': {doorW:7, canopyW:11, depth:3.6, canopyY:4.8, canopyThick:.6, columns:2, pillarW:.5, sign:'会议中心 · 校史馆'},
   no13: { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 5.0, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '13号楼' },
-  erjiao: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.4, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '第二教学楼' },
+  erjiao: { ...porticos.erjiao, sign: '第二教学楼' },
   'env-geo': { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 5.2, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '环境与地理科学学院' },
   'east-art': { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 4.8, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '美术学院' },
   'west-art': { doorW: 6, canopyW: 9, depth: 3, canopyY: 4.4, canopyThick: 0.5, columns: 2, pillarW: 0.5, sign: '乒乓馆' },
   hospital: { doorW: 6, canopyW: 9, depth: 3, canopyY: 4.3, canopyThick: 0.4, columns: 2, pillarW: 0.5, sign: '校医院' },
-  xiangzhang: { doorW: 10, canopyW: 14, depth: 4, canopyY: 5.0, canopyThick: 0.7, columns: 2, pillarW: 0.6, sign: '香樟苑' },
+  xiangzhang: { ...porticos.xiangzhang, sign: '香樟苑' },
   taoliju: { doorW: 6, canopyW: 9, depth: 3, canopyY: 4.2, canopyThick: 0.4, columns: 2, pillarW: 0.5, sign: '桃李居' },
   danguiyuan: { doorW: 6, canopyW: 9, depth: 3, canopyY: 3.9, canopyThick: 0.4, columns: 2, pillarW: 0.5, sign: '丹桂苑' },
-  ziweiyuan: { doorW: 8, canopyW: 12, depth: 3.8, canopyY: 4.6, canopyThick: 0.6, columns: 2, pillarW: 0.6, sign: '紫薇苑' },
+  ziweiyuan: { ...porticos.ziweiyuan, sign: '紫薇苑' },
 };
 
 /** 主入口所在墙边的参考点（取离它最近的长边） */
@@ -150,15 +153,24 @@ const ENTRANCE_HINTS: Record<string, Pt> = {
   'stadium-stand-w': [-96,85],
   'concert-hall': [162.2, -31.2],
   'west-lib-main': [-298, -152],
+  jiaoyuan: [223.8, 27.4],
   // 64285 文苑楼南入口面向草坪。64273 则在楼内拍摄，不能用来推断主门。
   wenyuan: [235, -126],
   erjiao: [-163,-147],
-  wujiao: [-153,-244],
+  wujiao: [-180.72, -249.0],
+  'tihua-hall': [-234.69, -86.0],
+  sanjiao: [383.15, -3.24],
+  sijiao: [213.19, 146.25],
+  ziweiyuan: [437.74, -4.7],
+  admin: [6.0, 113.5],
+  'ball-gym': [15.66, 65.13],
   'west-computing': [-379, -148],
   'music-school': [236,-41],
   'east-bath': [448,-62],
   'xiafei-theater': [197,116],
   qinfang: [300,62],
+  xiangzhang: [-275.705, 93.105],
+  liujiao: [28.955, -53.485],
 };
 
 function frameOf(a: Pt, b: Pt): Frame {
@@ -636,7 +648,6 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
   const roofPropMat = new THREE.MeshStandardMaterial({ color: 0xa8a6a1, roughness: 0.85 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: new THREE.Color(0xffe2a0), emissiveIntensity: 0.05, roughness: 0.3 });
   nightEmissive.push({ mat: lampMat, nightIntensity: 1.6 });
-  const latticeMat = createHollowLatticeMaterial();
   const invisibleMat = new THREE.MeshBasicMaterial({ visible: false });
   const mats: EntranceMats = { blocks:colliders, door: doorMat, glass: glassCurtainMat, canopy: canopyMat, pillar: canopyMat, plinth: plinthMat, lamp: lampMat };
   const plainMats: EntranceMats = { ...mats, canopy: plinthMat, pillar: plinthMat };
@@ -669,8 +680,10 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     const poly: Poly = b.polygon;
     const style = FACADE_STYLES[b.style];
     const bundle = bundles.get(b.style)!;
-    const wallH = b.height;
-    const topY = PLINTH_H + wallH;
+    const topY = b.id === 'jiaoyuan' ? college.podium.height
+      : b.id === college.annexNorth ? college.pergola.northHeight
+      : b.id === college.annexSouth ? college.pergola.southHeight
+      : b.id === 'west-lib-main' ? 26.5 : PLINTH_H + b.height;
     const cx = b.center[0];
     const cz = b.center[1];
     const poi = CAMPUS_BUILDINGS.find((p) => p.id === b.id);
@@ -760,21 +773,61 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
       spawn = buildXiafei(targetCol, frame, bundle.material, bundle.tileW, bundle.tileH, glassCurtainMat, creamMat);
     } else if (b.id === 'west-lib-main') {
       spawn = buildEntrance(targetCol, frame, grand!, { ...mats, canopy: whiteMat, pillar: whiteMat }, topY);
-      targetCol.add(glassCurtainMat, frameBox(frame, 17.5, 3, .5, 0, 5.42, .21));
-      targetCol.add(createSignboardMaterial('上海师范大学图书馆', '#c9c4ba', '#7c342b', 1024, 192), framePlate(frame, 13, 1.42, 0, 9.92, .17));
+      frameObstacle(colliders,frameOf(poly[16],poly[0]),13.7,1.8,0,.9,4.87,'图书馆侧厅');
+      targetCol.add(createSignboardMaterial('上海师范大学图书馆', '#c9c4ba', '#7c342b', 1024, 192), framePlate(frame, 6.72, .93, 0, 4.7, 4.81));
     } else if (b.id === 'jiaoyuan') {
       spawn = buildEntrance(targetCol, frame, grand!, mats, topY);
-      targetCol.add(latticeMat, frameBox(frame, 12.5, 11.5, 0.4, frame.len * 0.24, PLINTH_H + 6.5, 0.25));
-    } else if (b.id === 'concert-hall') {
-      spawn = buildEntrance(targetCol, frame, grand!, mats, topY);
-      for (const lx of [-6.2,6.2]) {
-        targetCol.add(warmRedMat,frameBox(frame,.78,6.4,.75,lx,3.2,.39));
-        const [x,z] = at(frame,lx*.73,1.7);
-        targetCol.add(warmRedMat,placedCylinder(.45,.41,.86,x,5.38,z,14));
-        targetCol.add(lampMat,placedCylinder(.33,.33,.16,x,4.91,z,14));
-        targetCol.add(doorMat,placedCylinder(.045,.045,.62,x,6.1,z,6));
+      const tower = [2, 3, 4, 5].map(i=>poly[i]);
+      targetCol.add(bundle.material, wallGeometry(tower, topY, college.tower.height, bundle.tileW, bundle.tileH, style.bay));
+      targetCol.add(flatRoofMat, polygonGeometry(tower, [], college.tower.height));
+      for (let j=0; j<=8; j++) {
+        frameObstacle(colliders,frame,.57,.84,(j-4)*(frame.len-.6)/8,.39,topY,'教苑楼廊柱');
       }
-      targetCol.add(glassCurtainMat,frameBox(frame,10.6,1.35,.42,0,4.6,.18));
+    } else if (b.id === 'concert-hall') {
+      const cs = porticos['concert-hall'];
+      spawn = buildEntrance(targetCol, frame, { ...grand!, columns: 0 }, mats, topY);
+      const colR = cs.pillarW * 0.5;
+      const colV = cs.depth - cs.columnInset;
+      for (const lx of [-cs.columnSpan * 0.5, cs.columnSpan * 0.5]) {
+        const [cx, cz] = at(frame, lx, colV);
+        targetCol.add(warmRedMat, placedCylinder(colR, colR * 0.94, cs.canopyY, cx, 0, cz, 14));
+        targetCol.add(warmRedMat, placedCylinder(colR + 0.08, colR + 0.04, 0.46, cx, 0, cz, 14));
+        frameObstacle(colliders, frame, cs.pillarW, cs.pillarW, lx, colV, cs.canopyY, '音乐厅红柱');
+      }
+      for (const [lx, lz, lr, lh] of [
+        [-6.65, colV + 0.12, 0.36, 0.54],
+        [-2.2, colV - 0.15, 0.42, 0.62],
+        [2.2, colV - 0.15, 0.42, 0.62],
+        [6.65, colV + 0.12, 0.36, 0.54],
+      ] as Array<[number, number, number, number]>) {
+        const [x, z] = at(frame, lx, lz);
+        targetCol.add(warmRedMat, placedCylinder(lr, lr * 0.92, lh, x, cs.canopyY - 0.56 - lh, z, 12));
+        targetCol.add(lampMat, placedCylinder(lr * 0.42, lr * 0.42, 0.14, x, cs.canopyY - 0.66 - lh, z, 10));
+        targetCol.add(doorMat, placedCylinder(0.03, 0.03, 0.54, x, cs.canopyY - 0.56, z, 6));
+      }
+      targetCol.add(glassCurtainMat, frameBox(frame, 10.6, 1.35, 0.42, 0, 4.6, 0.18));
+    } else if (b.id === 'xiangzhang') {
+      spawn = buildEntrance(targetCol, frame, grand!, { ...mats, canopy: warmRedMat, pillar: whiteMat }, topY);
+      // 底层红色门面（让开中央 10m 门洞）与圆角转角体量（兼容无 GLB 的离线单文件版）
+      const doorHalf = porticos.xiangzhang.doorW * 0.5;
+      const wingOuter = Math.min(7.6, frame.len * 0.5 - 2.0);
+      const wingW = Math.max(0.8, wingOuter - doorHalf);
+      for (const side of [-1, 1]) {
+        targetCol.add(warmRedMat, frameBox(frame, wingW, 4.04, 0.40, side * (doorHalf + wingW * 0.5), PLINTH_H + 2.02, 0.20));
+        const [dx, dz] = at(frame, side * (frame.len * 0.5 - 0.1), -0.1);
+        targetCol.add(whiteMat, placedCylinder(1.72, 1.72, topY - PLINTH_H + 0.35, dx, PLINTH_H, dz, 16));
+      }
+      targetCol.add(warmRedMat, frameBox(frame, porticos.xiangzhang.doorW + 0.4, 1.15, 0.40, 0, 4.35, 0.20));
+    } else if (b.id === 'liujiao') {
+      spawn = buildEntrance(targetCol, frame, grand!, { ...mats, canopy: warmRedMat, pillar: warmRedMat }, topY);
+      const frameV = porticos.liujiao.depth - 0.7;
+      for (const lx of [-5.7, -1.9, 1.9, 5.7]) {
+        targetCol.add(warmRedMat, frameBox(frame, 0.62, 4.15, 0.68, lx, 6.88, frameV));
+      }
+      targetCol.add(warmRedMat, frameBox(frame, 13.25, 0.72, 0.76, 0, 8.95, frameV));
+      targetCol.add(creamMat, frameBox(frame, 3.85, 3.15, 0.34, 0, 6.95, frameV + 0.06));
+    } else if (b.id === 'erjiao') {
+      spawn = buildEntrance(targetCol, frame, grand!, { ...mats, canopy: warmRedMat, pillar: darkPlinthMat }, topY);
     } else {
       const spec: EntranceSpec =
         grand ??
@@ -793,18 +846,32 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     }
     entrances.push([frame.x + Math.sin(frame.rot) * 2, frame.z + Math.cos(frame.rot) * 2]);
 
-    const collider: ColliderPoly = { poly, maxY: topY + (b.id === 'yijiao' ? 6 : roof === 'flat' ? (b.id==='wenyuan'?5.1:1.8) : 5.5), label: b.name };
+    const roofY = b.id === college.annexNorth ? college.pergola.northTop
+      : b.id === college.annexSouth ? college.pergola.southTop
+      : b.id === 'west-lib-main' ? 29.85
+      : topY + (b.id === 'yijiao' ? 6 : roof === 'flat' ? (b.id==='wenyuan'?5.1:1.8) : 5.5);
+    const collider: ColliderPoly = { poly, maxY: roofY, label: b.name };
     // 漫游、降落、镜头和 A* 共用这一份完整列表，地标的拾取代理不负责阻挡。
     colliders.push(collider);
     if (!named) continue;
     // 拾取代理 = 墙体 + 封顶（俯视也能点中）
     const local: Poly = poly.map((p) => [p[0] - cx, p[1] - cz]);
-    const hit = mergeAll([wallGeometry(local, PLINTH_H, topY), polygonGeometry(local, [], topY).toNonIndexed()])!;
+    const pieces = [wallGeometry(local, PLINTH_H, topY), polygonGeometry(local, [], topY).toNonIndexed()];
+    const bodies = [collider];
+    if (b.id === 'jiaoyuan') {
+      const tower = [2, 3, 4, 5].map(i=>local[i]);
+      const maxY = college.tower.crownHeight+.2;
+      const body = {poly: [2, 3, 4, 5].map(i=>poly[i]), maxY, label:'教苑楼 A 座'};
+      colliders.push(body);
+      bodies.push(body);
+      pieces.push(wallGeometry(tower,topY,maxY), polygonGeometry(tower,[],maxY).toNonIndexed());
+    }
+    const hit = mergeAll(pieces)!;
     const loop = offsetPolygon(poly, 1.5);
     loop.push(loop[0]);
     const ring = outlineMesh(loop, 0.9, Y.paving + 0.22, [cx, cz]);
     const anchor = new THREE.Vector3(frame.x + Math.sin(frame.rot) * 1.5, topY + 3, frame.z + Math.cos(frame.rot) * 1.5);
-    makeLandmark(poi!, [cx, cz], hit, ring, anchor, spawn, [frame.x, frame.z], [collider]);
+    makeLandmark(poi!, [cx, cz], hit, ring, anchor, spawn, [frame.x, frame.z], bodies);
   }
 
   // 主楼和附楼共用搜索项与入口，拾取和描边均覆盖完整建筑群。
@@ -814,7 +881,8 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     if (!owner) continue;
     const origin: Pt = [owner.group.position.x, owner.group.position.z];
     const local: Poly = b.polygon.map(([x,z])=>[x-origin[0],z-origin[1]]);
-    const h = PLINTH_H + b.height;
+    const h = b.id === college.annexNorth ? college.pergola.northTop
+      : b.id === college.annexSouth ? college.pergola.southTop : PLINTH_H + b.height;
     const hit = mergeAll([wallGeometry(local,0,h),polygonGeometry(local,[],h)])!;
     const proxy = new THREE.Mesh(hit,invisibleMat);
     proxy.userData.buildingId = owner.id;
@@ -864,7 +932,8 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
     const gate = GATE_OPENINGS.find((g) => g.id === poi.id);
     if (gate) {
       const rot = -Math.atan2(gate.dirZ, gate.dirX);
-      const proxy = new THREE.Mesh(placedBox(gate.width, 7, 2.5, 0, 3.5, 0, rot), invisibleMat);
+      const h = gate.id === 'gate-west' ? poi.size[1] : 7;
+      const proxy = new THREE.Mesh(placedBox(gate.width, h, 2.5, 0, h/2, 0, rot), invisibleMat);
       proxy.userData.buildingId = poi.id;
       const half = gate.width / 2;
       const ring = outlineMesh(
@@ -880,7 +949,7 @@ export function buildAllCampusBuildings(): BuildingsBuildResult {
       g.position.set(gate.x, 0, gate.z);
       g.add(proxy, ring);
       group.add(g);
-      landmarks.push({ id: poi.id, data: poi, group: g, hitMeshes: [proxy], colliders: [], labelAnchor: new THREE.Vector3(gate.x, 7.5, gate.z), highlightRing: ring, spawn, entrance: null });
+      landmarks.push({ id: poi.id, data: poi, group: g, hitMeshes: [proxy], colliders: [], labelAnchor: new THREE.Vector3(gate.x, h+.5, gate.z), highlightRing: ring, spawn, entrance: null });
     } else if (poi.id === 'xuesi-lake' || OSM_CAMPUS.pitches.some(p=>p.id===poi.id)) {
       const outline: Pt[] = poi.id === 'xuesi-lake' ? lake : (OSM_CAMPUS.pitches.find((p) => p.id === poi.id)?.polygon ?? []);
       if (outline.length < 3) continue;

@@ -158,8 +158,31 @@ def build_west_conference(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.M
 
 
 def build_ball_gym(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material], detail_level: str = "lod0") -> bpy.types.Object:
-    """2F vintage red-brick Ball Gym with white structural frame pilasters, high windows & wood-framed doors (photo 63564)."""
-    ang, cx, cy, length, width = compute_obb_frame(poly_xy)
+    """2F vintage red-brick Ball Gym with 5-bay white frame pilasters, black granite piers, wood-framed
+    arched-lattice glass doors, 3x2 upper clerestory windows & terracotta steps (photo 63564).
+    Front wall is chosen geometrically as the South-facing long edge (e1 facing admin).
+    """
+    pts = ensure_ccw(poly_xy)
+    # Pick South long wall geometrically: outward normal has ny < -0.7
+    def _enorm(i: int) -> tuple[float, float]:
+        a, b = pts[i], pts[(i + 1) % len(pts)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy) or 1.0
+        return dy / L, -dx / L
+
+    front_i = max(range(len(pts)), key=lambda i: (-_enorm(i)[1]) * 100.0 + math.hypot(pts[(i + 1) % len(pts)][0] - pts[i][0], pts[(i + 1) % len(pts)][1] - pts[i][1]))
+    p0, p1 = pts[front_i], pts[(front_i + 1) % len(pts)]
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(dx, dy)
+    # Opposite edge gives width
+    p2 = pts[(front_i + 2) % len(pts)]
+    width = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+    ang = math.atan2(dy, dx)
+    ux, uy = dx / length, dy / length
+    nx, ny = uy, -ux  # outward normal of front_i (South)
+    cx = 0.5 * (p0[0] + p1[0]) - nx * (width * 0.5)
+    cy = 0.5 * (p0[1] + p1[1]) - ny * (width * 0.5)
+
     plinth_h = 0.75
     wall_top = 12.2
     hl, hw = length * 0.5, width * 0.5
@@ -178,7 +201,9 @@ def build_ball_gym(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material
         "brick": idx("red_brick"),
         "trim": idx("cream_plaster"),
         "dark": idx("dark_concrete"),
+        "granite": idx("dark_brown_granite"),
         "mullion": idx("dark_wood"),
+        "wood": idx("timber_louver"),
         "glass": idx("window_glass"),
         "slate": idx("slate_tile"),
         "red": idx("red_gable"),
@@ -191,34 +216,57 @@ def build_ball_gym(poly_xy: Sequence[Pt2], mat_map: dict[str, bpy.types.Material
     add_box_to_bm(bm, 0.0, 0.0, plinth_h * 0.5, length + 0.36, width + 0.36, plinth_h, 0.0, mats["plinth"])
     add_box_to_bm(bm, 0.0, 0.0, plinth_h + (wall_top - plinth_h) * 0.5, length, width, wall_top - plinth_h, 0.0, mats["brick"])
 
-    # Both long facades (North +hw and South -hw): protruding white structural frame + upper clerestory + ground doors
-    n_bays = 6
-    bay_w = (length - 2.4) / n_bays
+    # 5 bays on South (-Y) main facade & matching bays on North (+Y)
+    n_bays = 5
+    bay_w = (length - 2.6) / n_bays
     for side in (-1.0, 1.0):
         vy = side * hw
-        # Continuous white eave canopy & mid transom beam
-        add_box_to_bm(bm, 0.0, vy + side * 0.95, 4.95, length + 0.4, 2.2, 0.44, 0.0, mats["trim"])
+        # Continuous shallow white canopy beam & roof cornice (63564)
+        add_box_to_bm(bm, 0.0, vy + side * 0.92, 4.95, length + 0.4, 2.05, 0.44, 0.0, mats["trim"])
         add_box_to_bm(bm, 0.0, vy + side * 0.25, wall_top - 0.25, length + 0.4, 0.55, 0.50, 0.0, mats["trim"])
         for i in range(n_bays + 1):
-            px = -hl + 1.2 + i * bay_w
-            add_box_to_bm(bm, px, vy + side * 0.22, plinth_h + (wall_top - plinth_h) * 0.5, 0.62, 0.48, wall_top - plinth_h, 0.0, mats["trim"])
+            px = -hl + 1.3 + i * bay_w
+            # Proud white upper structural frame pilaster
+            add_box_to_bm(bm, px, vy + side * 0.24, plinth_h + (wall_top - plinth_h) * 0.5, 0.64, 0.48, wall_top - plinth_h, 0.0, mats["trim"])
             if side < 0:
-                add_box_to_bm(bm, px, vy + side * 0.28, 2.75, 0.68, 0.56, 4.1, 0.0, mats["dark"])
+                # Polished dark black-granite ground-floor piers (63564)
+                add_box_to_bm(bm, px, vy + side * 0.30, 2.75, 0.72, 0.60, 4.15, 0.0, mats["granite"])
         for i in range(n_bays):
-            bx = -hl + 1.2 + (i + 0.5) * bay_w
-            # Upper tall clerestory window
-            add_box_to_bm(bm, bx, vy + side * 0.06, 8.4, bay_w - 0.72, 0.14, 4.2, 0.0, mats["mullion"])
-            add_box_to_bm(bm, bx, vy + side * 0.10, 8.4, bay_w - 0.92, 0.08, 3.9, 0.0, mats["glass"])
-            # Ground-floor glazed double doors
-            add_box_to_bm(bm, bx, vy + side * 0.08, 2.75, bay_w - 0.76, 0.14, 3.9, 0.0, mats["mullion"])
-            add_box_to_bm(bm, bx, vy + side * 0.12, 2.75, bay_w - 0.96, 0.08, 3.6, 0.0, mats["glass"])
+            bx = -hl + 1.3 + (i + 0.5) * bay_w
+            win_w = bay_w - 0.74
+            # Upper 3x2 dark-framed clerestory window (clear depth separation, zero z-fighting)
+            add_box_to_bm(bm, bx, vy + side * 0.06, 8.4, win_w, 0.10, 4.2, 0.0, mats["mullion"])
+            add_box_to_bm(bm, bx, vy + side * 0.15, 8.4, win_w - 0.20, 0.06, 3.9, 0.0, mats["glass"])
+            if detail_level != "lod2":
+                for mc in (-1, 1):
+                    add_box_to_bm(bm, bx + mc * (win_w * 0.167), vy + side * 0.21, 8.4, 0.08, 0.06, 3.95, 0.0, mats["mullion"])
+                add_box_to_bm(bm, bx, vy + side * 0.21, 8.4, win_w - 0.18, 0.06, 0.09, 0.0, mats["mullion"])
+            # Ground-floor warm wood-framed glass double doors with vertical muntins (63564)
+            add_box_to_bm(bm, bx, vy + side * 0.06, 2.75, win_w, 0.10, 3.95, 0.0, mats["wood"])
+            add_box_to_bm(bm, bx, vy + side * 0.15, 2.75, win_w - 0.22, 0.06, 3.65, 0.0, mats["glass"])
+            if detail_level != "lod2":
+                for dm in range(-2, 3):
+                    add_box_to_bm(bm, bx + dm * (win_w * 0.18), vy + side * 0.21, 2.75, 0.09, 0.06, 3.70, 0.0, mats["wood"])
+                add_box_to_bm(bm, bx, vy + side * 0.21, 3.92, win_w - 0.20, 0.06, 0.10, 0.0, mats["wood"])
 
-    # Terracotta entrance steps & sign on South (-Y) main facade
+    # 3-step terracotta brick entrance plinth along South (-Y) main facade
     for s in range(3):
         sh = 0.16 * (3 - s)
-        add_box_to_bm(bm, 0.0, -hw - 0.55 - s * 0.34, sh * 0.5, length * 0.86 + s * 0.4, 1.1 + s * 0.4, sh, 0.0, mats["red"])
+        add_box_to_bm(bm, 0.0, -hw - 0.55 - s * 0.34, sh * 0.5, length * 0.90 + s * 0.3, 1.05 + s * 0.34, sh, 0.0, mats["red"])
     if detail_level != "lod2":
-        _add_oriented_sign(bm, 0.0, -hw - 2.08, 5.2, 6.0, 0.95, 1.0, 0.0, mats["sign"])
+        # Properly outward-facing sign on canopy edge (local -Y => face normal (0,-1))
+        uv_lay = bm.loops.layers.uv.verify()
+        sw, sh_ = 6.2, 0.95
+        sy = -hw - 1.98
+        sz = 5.42
+        v0 = bm.verts.new((-sw * 0.5, sy, sz - sh_ * 0.5))
+        v1 = bm.verts.new((sw * 0.5, sy, sz - sh_ * 0.5))
+        v2 = bm.verts.new((sw * 0.5, sy, sz + sh_ * 0.5))
+        v3 = bm.verts.new((-sw * 0.5, sy, sz + sh_ * 0.5))
+        f = bm.faces.new([v0, v1, v2, v3])
+        f.material_index = mats["sign"]
+        for loop, uv in zip(f.loops, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]):
+            loop[uv_lay].uv = uv
 
     add_pitched_bar_roof_into_bm(
         bm, cx=0.0, cy=0.0, length=length, width=width, angle=0.0,

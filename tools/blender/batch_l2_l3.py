@@ -58,6 +58,95 @@ def _style_materials(style: str) -> tuple[str, str, str, str, float]:
     return ("travertine_stone", "cream_plaster", "cream_plaster", "dark_concrete", 3.9)
 
 
+def _pt_seg_dist(px: float, pz: float, a: Pt2, b: Pt2) -> float:
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    l2 = dx * dx + dz * dz
+    if l2 < 1e-8:
+        return math.hypot(px - a[0], pz - a[1])
+    t = max(0.0, min(1.0, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2))
+    return math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t))
+
+
+def _pick_road_facing_edge_idx(
+    poly_world: Sequence[Pt2],
+    poly_b: Sequence[Pt2],
+    road_segments: Sequence[tuple[Pt2, Pt2]] | None,
+) -> int | None:
+    """Select the exterior edge (>= 7.5 m) closest to a real campus road for ground-floor L2 entrances."""
+    if not road_segments or len(poly_world) != len(poly_b):
+        return None
+    pts_w = poly_world
+    n = len(poly_b)
+    best_idx = None
+    best_d = 1e9
+    for i in range(n):
+        p0, p1 = poly_b[i], poly_b[(i + 1) % n]
+        dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+        elen = math.hypot(dx, dy)
+        if elen < 7.5:
+            continue
+        nx, ny = dy / elen, -dx / elen
+        # Convert outward midpoint (3.5 m out in Blender XY) back to Three.js XZ via center shift
+        # Three.js (x, z) -> Blender (x - cx, -(z - cz)) => delta_world = (nx, -ny)
+        w0, w1 = pts_w[i], pts_w[(i + 1) % n]
+        # Note: ensure_ccw may reverse poly_b relative to poly_world; compute directly from poly_b center offset
+        mx_b, my_b = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
+        # Use average offset between poly_world and poly_b
+        cx_w = sum(p[0] for p in pts_w) / len(pts_w)
+        cz_w = sum(p[1] for p in pts_w) / len(pts_w)
+        cx_b = sum(p[0] for p in poly_b) / len(poly_b)
+        cz_b = sum(p[1] for p in poly_b) / len(poly_b)
+        sx = (mx_b - cx_b) + cx_w + nx * 3.5
+        sz = -(my_b - cz_b) + cz_w - ny * 3.5
+        d_min = min(_pt_seg_dist(sx, sz, ra, rb) for ra, rb in road_segments)
+        if d_min < 2.0:
+            # Too close to asphalt road edge; check slightly closer point
+            sx2 = (mx_b - cx_b) + cx_w + nx * 2.2
+            sz2 = -(my_b - cz_b) + cz_w - ny * 2.2
+            if min(_pt_seg_dist(sx2, sz2, ra, rb) for ra, rb in road_segments) < 1.5:
+                continue
+        if d_min < best_d and d_min < 35.0:
+            best_d = d_min
+            best_idx = i
+    return best_idx
+
+
+def _add_l2_entrance(
+    bm: bmesh.types.BMesh,
+    p0: Pt2,
+    p1: Pt2,
+    style: str,
+    mats: dict[str, int],
+    canopy_mat: int,
+    detail_level: str,
+) -> None:
+    """Add compact road-facing L2 ground entrance steps, glazed door bay, and projecting canopy."""
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    elen = math.hypot(dx, dy)
+    if elen < 7.5:
+        return
+    ang = math.atan2(dy, dx)
+    nx, ny = dy / elen, -dx / elen
+    mx, my = 0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1])
+    cw = min(7.2, max(4.2, elen * 0.30))
+    depth = 1.55
+    plinth_h = 0.75
+    door_h = 2.85
+    # Stepped granite entry
+    if detail_level == "lod0":
+        add_box_to_bm(bm, mx + nx * 0.55, my + ny * 0.55, 0.28, cw + 0.5, 1.1, 0.56, ang, mats["plinth"])
+    # Recessed glazed lobby doorway
+    add_box_to_bm(bm, mx + nx * 0.14, my + ny * 0.14, plinth_h + door_h * 0.5, cw * 0.76, 0.26, door_h, ang, mats["mullion"])
+    add_box_to_bm(bm, mx + nx * 0.22, my + ny * 0.22, plinth_h + door_h * 0.5, cw * 0.66, 0.14, door_h - 0.22, ang, mats["glass"])
+    # Projecting canopy + corner support posts
+    canopy_z = plinth_h + door_h + 0.22
+    add_box_to_bm(bm, mx + nx * (depth * 0.5), my + ny * (depth * 0.5), canopy_z, cw, depth, 0.36, ang, canopy_mat)
+    if detail_level == "lod0" and style in ("dorm", "tower-ivory", "tower-brick"):
+        ux, uy = dx / elen, dy / elen
+        for sx in (-cw * 0.44, cw * 0.44):
+            add_box_to_bm(bm, mx + ux * sx + nx * (depth - 0.20), my + uy * sx + ny * (depth - 0.20), plinth_h + door_h * 0.5, 0.20, 0.20, door_h, ang, mats["mullion"])
+
+
 def _add_dorm_balconies(
     bm: bmesh.types.BMesh,
     p0: Pt2,
@@ -108,6 +197,7 @@ def build_l2_zone_chunk(
     zone_center: Pt2,
     mat_map: dict[str, bpy.types.Material],
     detail_level: str = "lod0",
+    road_segments: Sequence[tuple[Pt2, Pt2]] | None = None,
 ) -> tuple[bpy.types.Object, int, bool]:
     """Build all L2 buildings in a campus zone into one merged Blender mesh."""
     mat_list: list[bpy.types.Material] = []
@@ -124,8 +214,12 @@ def build_l2_zone_chunk(
     mullion_m = idx("dark_wood")
     glass_m = idx("window_glass")
     flat_deck_m = idx("dark_concrete")
+    terra_m = idx("wenyuan_terracotta")
+    red_roof_m = idx("red_gable")
+    solar_m = idx("solar_panel")
 
     for b in buildings:
+        bid = b.get("id", "")
         poly_b = ensure_ccw(three_to_blender_poly(b["polygon"], zone_center))
         style = b.get("style", "classic-brick")
         levels = max(1, int(b.get("levels", 3)))
@@ -133,9 +227,12 @@ def build_l2_zone_chunk(
         floor_h = wall_h / levels
         plinth_h = 0.75
         wall_top = plinth_h + wall_h
-        roof_type = b.get("roofType") or ("hip-slate" if style in ("classic-brick", "garden", "music-hall", "yijiao") else "flat")
+        is_east_dorm = bid.startswith("east-dorm-") or bid == "osm-863132660"
+        roof_type = "hip-red" if is_east_dorm else (b.get("roofType") or ("hip-slate" if style in ("classic-brick", "garden", "music-hall", "yijiao") else "flat"))
 
         wall_k, spandrel_k, trim_k, roof_k, bay_w = _style_materials(style)
+        if roof_type == "hip-red":
+            roof_k = "red_gable"
         mats = {
             "plinth": plinth_m,
             "wall": idx(wall_k),
@@ -165,6 +262,11 @@ def build_l2_zone_chunk(
                         bm, p0, p1, plinth_h, levels, floor_h, bay_w,
                         mats["trim"], mats["mullion"], mats["spandrel"],
                     )
+            if levels >= 2 and style != "utility":
+                ent_idx = _pick_road_facing_edge_idx(b["polygon"], poly_b, road_segments)
+                if ent_idx is not None:
+                    canopy_m = terra_m if style in ("dorm", "tower-ivory", "tower-brick") else mats["trim"]
+                    _add_l2_entrance(bm, poly_b[ent_idx], poly_b[(ent_idx + 1) % n], style, mats, canopy_m, detail_level)
         else:
             # lod2: ultra-lightweight silhouette + continuous window ribbon bands
             for i in range(n):
@@ -186,7 +288,7 @@ def build_l2_zone_chunk(
         if roof_type in ("hip-slate", "hip-red"):
             build_hip_roof_from_poly_into_bm(
                 bm, poly_b, wall_top, math.radians(24.0), 0.55,
-                mats["roof"], mats["trim"], mats["mullion"], detail_level=detail_level,
+                red_roof_m if roof_type == "hip-red" else mats["roof"], mats["trim"], mats["mullion"], detail_level=detail_level,
             )
         else:
             build_flat_roof_into_bm(
@@ -207,6 +309,17 @@ def build_l2_zone_chunk(
                         by = cy_t + sy * ca_t
                         if _point_in_poly(bx, by, poly_b):
                             add_box_to_bm(bm, bx, by, wall_top + 1.1, w_t * 0.60, 0.24, 0.28, ang_t, mats["trim"])
+            # Satellite-verified rooftop solar water-heater collector arrays on West dorms & canteens
+            if detail_level == "lod0" and float(b.get("center", [0, 0])[0]) < 95.0 and style in ("dorm", "tower-ivory", "tower-brick", "canteen"):
+                ang_s, cx_s, cy_s, w_s, d_s = compute_obb_frame(poly_b)
+                if w_s > 12.0 and d_s > 6.5 and _point_in_poly(cx_s, cy_s, poly_b):
+                    ca_s, sa_s = math.cos(ang_s), math.sin(ang_s)
+                    for k in (-0.28, -0.10, 0.10, 0.28):
+                        lx = k * w_s
+                        sx = cx_s + lx * ca_s
+                        sy = cy_s + lx * sa_s
+                        if _point_in_poly(sx, sy, poly_b):
+                            add_box_to_bm(bm, sx, sy, wall_top + 0.38, 2.2, 1.4, 0.36, ang_s, solar_m)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(f"{zone_id}_{detail_level}")

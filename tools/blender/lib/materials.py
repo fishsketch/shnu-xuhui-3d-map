@@ -245,6 +245,7 @@ def _add_sign_materials(out: dict[str, bpy.types.Material]) -> None:
         ("sign_gate_east", "#EFE8DA", "sign_gate_east.png"),
         ("sign_erjiao", "#7A2D24", "sign_erjiao.png"),
         ("sign_wujiao", "#3A3430", "sign_wujiao.png"),
+        ("sign_wujiao_tourism", "#76261E", "sign_wujiao_tourism.png"),
         ("sign_liujiao", "#802E24", "sign_liujiao.png"),
         ("sign_math_east", "#7A2D24", "sign_math_east.png"),
         ("sign_math_bldg", "#7A2D24", "sign_math_bldg.png"),
@@ -257,6 +258,12 @@ def _add_sign_materials(out: dict[str, bpy.types.Material]) -> None:
         ("sign_foreign_n", "#7A2D24", "sign_foreign_n.png"),
         ("sign_foreign_s", "#7A2D24", "sign_foreign_s.png"),
         ("sign_lib_arts", "#7E2E26", "sign_lib_arts.png"),
+        ("sign_gate_life", "#2B3038", "sign_gate_life.png"),
+        ("sign_gate_east_south", "#8B2D24", "sign_gate_east_south.png"),
+        ("sign_gate_east_n", "#2B3038", "sign_gate_east_n.png"),
+        ("sign_gate_east_s", "#2B3038", "sign_gate_east_s.png"),
+        ("sign_gate_west_ne", "#2B3038", "sign_gate_west_ne.png"),
+        ("sign_gate_hospital", "#2B3038", "sign_gate_hospital.png"),
     ]
     for mat_name, hx, img in sign_specs:
         out[mat_name] = get_or_create_pbr_material(mat_name, None, hx, 0.45, 0.15, single_image=img)
@@ -283,6 +290,15 @@ def create_campus_materials(pal: dict[str, dict]) -> dict[str, bpy.types.Materia
         "frosted_glass": get_or_create_pbr_material("frosted_glass", "frosted_glass", "#D8E6E0", 0.28, 0.08, (1.0, 1.0)),
         "dorm_plaster": get_or_create_pbr_material("dorm_plaster", "dorm_plaster", "#E5DBC9", 0.80, 0.0, (1.0, 1.0)),
         "city_wall_cool": get_or_create_pbr_material("city_wall_cool", "city_wall_cool", "#D4D7DA", 0.84, 0.0, (1.0, 1.0)),
+        "xiangzhang_tile": get_or_create_pbr_material("xiangzhang_tile", "xiangzhang_tile", "#E4E7E8", 0.36, 0.02, (1.0, 1.0)),
+        "pebbledash_gray": get_or_create_pbr_material("pebbledash_gray", "pebbledash_gray", "#A69E92", 0.84, 0.0, (1.0, 1.0)),
+        "ochre_spandrel": get_or_create_pbr_material("ochre_spandrel", "ochre_spandrel", "#D0A448", 0.72, 0.0, (1.0, 1.0)),
+        "timber_louver": get_or_create_pbr_material("timber_louver", "timber_louver", "#986C44", 0.70, 0.02, (1.0, 1.0)),
+        "cream_tile": get_or_create_pbr_material("cream_tile", "cream_tile", "#DED6C2", 0.46, 0.02, (1.0, 1.0)),
+        "crimson_fascia": get_or_create_pbr_material("crimson_fascia", "crimson_fascia", "#7C2A22", 0.56, 0.04, (1.0, 1.0)),
+        "shop_red": get_or_create_pbr_material("shop_red", "shop_red", "#BA2C22", 0.48, 0.02, (1.0, 1.0)),
+        "blue_awning": get_or_create_pbr_material("blue_awning", None, "#2D6FA8", 0.26, 0.15),
+        "gold_trim": get_or_create_pbr_material("gold_trim", "gold_trim", "#DAB256", 0.26, 0.72, (1.0, 1.0)),
     }
     _add_sign_materials(out)
     return out
@@ -311,6 +327,9 @@ def create_lightweight_shared_materials(pal: dict[str, dict]) -> dict[str, bpy.t
         "city_wall_brick": ("#B87464", 0.86, 0.0),
         "city_roof_dark": ("#5E6268", 0.88, 0.0),
         "city_roof_red": ("#8A4E42", 0.86, 0.0),
+        "blue_awning": ("#2D6FA8", 0.26, 0.15),
+        "solar_panel": ("#1E324A", 0.16, 0.45),
+        "shop_red": ("#B83024", 0.55, 0.02),
     }
     out = {
         k: get_or_create_pbr_material(k, None, hx, rough, metal)

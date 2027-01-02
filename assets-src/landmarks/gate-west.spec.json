@@ -1,0 +1,12 @@
+{
+  "reference": 63478,
+  "piers": [5.25, 8.5, 16.88],
+  "pierWidth": 0.86,
+  "pierDepth": 1.82,
+  "span": 34.8,
+  "clearance": 6.12,
+  "beamBottom": 8.91,
+  "height": 10.55,
+  "plinth": 1.15,
+  "azimuthSlope": 0.13
+}

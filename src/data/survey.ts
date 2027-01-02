@@ -103,6 +103,7 @@ export function applySurvey(buildings: OsmBuildingRaw[], footprint: (b: OsmBuild
     '位于计算中心西南侧，南接二教北侧通道。',8,'modern-academic');
   part('exp-west','exp-center',3,'modern-academic');
   set('av-center',{levels:3,style:'modern-academic'});
+  set('tihua-hall',{levels:3,style:'classic-brick'});
   set('zhihui-hall',{levels:2,style:'xiafei'});
   set('wujiao',{levels:6,style:'modern-academic'});
   set('erjiao',{levels:5,style:'classic-brick'});
@@ -177,6 +178,7 @@ export function applySurvey(buildings: OsmBuildingRaw[], footprint: (b: OsmBuild
   set('qinfang',{levels:2,style:'music-hall'});
   part(osm(645),'jiaoyuan',4,'jiaoyuan');
   part(osm(647),'jiaoyuan',5,'jiaoyuan');
+  set('sijiao',{levels:5,style:'classic-brick'});
   part(osm(654),'sijiao',3,'modern-academic');
   for (const i of [657,658,659]) part(osm(i),'intl-teacher-edu',i===659?4:3,'modern-academic');
   set('east-art',{name:'美术楼',shortName:'美术楼',aliases:['美术楼','美术学院','美院','东部美院'],levels:4});

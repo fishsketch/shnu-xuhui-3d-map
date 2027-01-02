@@ -1,0 +1,141 @@
+{
+  "errors": [],
+  "views": [
+    {
+      "file": "01-guanshengyuan-t-junction.png",
+      "view": [
+        22,
+        68,
+        -110,
+        74,
+        -173
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 121,
+        "triangles": 1876987,
+        "bootMs": 5488
+      },
+      "pngBytes": 1331784
+    },
+    {
+      "file": "02-sanjiao-lake-entrance.png",
+      "view": [
+        245,
+        58,
+        -5,
+        325,
+        -18
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 151,
+        "triangles": 2154317,
+        "bootMs": 5488
+      },
+      "pngBytes": 1075133
+    },
+    {
+      "file": "03-xiangzhang-plaza.png",
+      "view": [
+        -232,
+        32,
+        128,
+        -280,
+        92
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 129,
+        "triangles": 2270891,
+        "bootMs": 5488
+      },
+      "pngBytes": 1139951
+    },
+    {
+      "file": "04-gate-life-dorms.png",
+      "view": [
+        -518,
+        22,
+        232,
+        -460,
+        212
+      ],
+      "stats": {
+        "frameMs": 10,
+        "calls": 464,
+        "triangles": 2739124,
+        "bootMs": 5488
+      },
+      "pngBytes": 728363
+    },
+    {
+      "file": "05-qinzhou-composite-south-gate.png",
+      "view": [
+        115,
+        78,
+        395,
+        145,
+        322
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 144,
+        "triangles": 2025237,
+        "bootMs": 5488
+      },
+      "pngBytes": 1063361
+    },
+    {
+      "file": "06-east-dorms-ziweiyuan.png",
+      "view": [
+        360,
+        76,
+        65,
+        415,
+        -12
+      ],
+      "stats": {
+        "frameMs": 5,
+        "calls": 110,
+        "triangles": 2086253,
+        "bootMs": 5488
+      },
+      "pngBytes": 941451
+    },
+    {
+      "file": "07-west-core-tihua-erjiao.png",
+      "view": [
+        -180,
+        82,
+        -40,
+        -195,
+        -135
+      ],
+      "stats": {
+        "frameMs": 6,
+        "calls": 135,
+        "triangles": 2371777,
+        "bootMs": 5488
+      },
+      "pngBytes": 1055389
+    },
+    {
+      "file": "08-overview-day.png",
+      "view": [
+        -10,
+        710,
+        685,
+        -10,
+        20
+      ],
+      "stats": {
+        "frameMs": 11,
+        "calls": 464,
+        "triangles": 2190604,
+        "bootMs": 5488
+      },
+      "pngBytes": 1058823
+    }
+  ]
+}

@@ -47,14 +47,14 @@
         "lod2": "./assets/buildings/archive.lod2.glb"
       },
       "triangles": {
-        "lod0": 7060,
-        "lod1": 2956,
-        "lod2": 1648
+        "lod0": 3472,
+        "lod1": 1344,
+        "lod2": 348
       },
       "bytes": {
-        "lod0": 277444,
-        "lod1": 199448,
-        "lod2": 135808
+        "lod0": 460472,
+        "lod1": 492640,
+        "lod2": 123932
       }
     },
     {
@@ -75,14 +75,14 @@
         "lod2": "./assets/buildings/wenyuan.lod2.glb"
       },
       "triangles": {
-        "lod0": 9926,
-        "lod1": 9602,
-        "lod2": 5544
+        "lod0": 20250,
+        "lod1": 11126,
+        "lod2": 8364
       },
       "bytes": {
-        "lod0": 358392,
-        "lod1": 356268,
-        "lod2": 118228
+        "lod0": 657012,
+        "lod1": 467040,
+        "lod2": 241688
       }
     },
     {
@@ -103,14 +103,14 @@
         "lod2": "./assets/buildings/jiaoyuan.lod2.glb"
       },
       "triangles": {
-        "lod0": 48264,
-        "lod1": 21096,
-        "lod2": 12924
+        "lod0": 19048,
+        "lod1": 13536,
+        "lod2": 3884
       },
       "bytes": {
-        "lod0": 909272,
-        "lod1": 430564,
-        "lod2": 212796
+        "lod0": 678696,
+        "lod1": 548832,
+        "lod2": 158832
       }
     },
     {
@@ -131,14 +131,14 @@
         "lod2": "./assets/buildings/osm-863132645.lod2.glb"
       },
       "triangles": {
-        "lod0": 8556,
-        "lod1": 3888,
-        "lod2": 2364
+        "lod0": 5280,
+        "lod1": 2488,
+        "lod2": 892
       },
       "bytes": {
-        "lod0": 447168,
-        "lod1": 340504,
-        "lod2": 79440
+        "lod0": 408368,
+        "lod1": 406576,
+        "lod2": 72980
       }
     },
     {
@@ -159,14 +159,14 @@
         "lod2": "./assets/buildings/osm-863132647.lod2.glb"
       },
       "triangles": {
-        "lod0": 12252,
-        "lod1": 5472,
-        "lod2": 3372
+        "lod0": 7212,
+        "lod1": 3160,
+        "lod2": 1056
       },
       "bytes": {
-        "lod0": 478836,
-        "lod1": 349448,
-        "lod2": 93364
+        "lod0": 441244,
+        "lod1": 448556,
+        "lod2": 77476
       }
     },
     {
@@ -187,14 +187,14 @@
         "lod2": "./assets/buildings/xiafei-theater.lod2.glb"
       },
       "triangles": {
-        "lod0": 21070,
-        "lod1": 9298,
-        "lod2": 5624
+        "lod0": 10290,
+        "lod1": 3908,
+        "lod2": 1214
       },
       "bytes": {
-        "lod0": 477748,
-        "lod1": 398944,
-        "lod2": 129620
+        "lod0": 502648,
+        "lod1": 466420,
+        "lod2": 73356
       }
     },
     {
@@ -215,14 +215,14 @@
         "lod2": "./assets/buildings/concert-hall.lod2.glb"
       },
       "triangles": {
-        "lod0": 862,
-        "lod1": 814,
-        "lod2": 800
+        "lod0": 2966,
+        "lod1": 1714,
+        "lod2": 756
       },
       "bytes": {
-        "lod0": 601476,
-        "lod1": 595760,
-        "lod2": 132952
+        "lod0": 453920,
+        "lod1": 459528,
+        "lod2": 139176
       }
     },
     {
@@ -243,14 +243,14 @@
         "lod2": "./assets/buildings/music-school.lod2.glb"
       },
       "triangles": {
-        "lod0": 14648,
-        "lod1": 6488,
-        "lod2": 3632
+        "lod0": 7480,
+        "lod1": 3016,
+        "lod2": 832
       },
       "bytes": {
-        "lod0": 365196,
-        "lod1": 232576,
-        "lod2": 153816
+        "lod0": 479956,
+        "lod1": 431856,
+        "lod2": 127940
       }
     },
     {
@@ -300,14 +300,14 @@
         "lod2": "./assets/buildings/west-lib-main.lod2.glb"
       },
       "triangles": {
-        "lod0": 37394,
-        "lod1": 17222,
-        "lod2": 10092
+        "lod0": 8586,
+        "lod1": 4782,
+        "lod2": 912
       },
       "bytes": {
-        "lod0": 749528,
-        "lod1": 442012,
-        "lod2": 186580
+        "lod0": 427264,
+        "lod1": 367520,
+        "lod2": 77772
       }
     },
     {
@@ -328,14 +328,14 @@
         "lod2": "./assets/buildings/west-lib-old.lod2.glb"
       },
       "triangles": {
-        "lod0": 15594,
-        "lod1": 6570,
-        "lod2": 3868
+        "lod0": 7604,
+        "lod1": 2882,
+        "lod2": 838
       },
       "bytes": {
-        "lod0": 494256,
-        "lod1": 500588,
-        "lod2": 177512
+        "lod0": 562940,
+        "lod1": 617784,
+        "lod2": 145160
       }
     },
     {
@@ -356,14 +356,14 @@
         "lod2": "./assets/buildings/no5.lod2.glb"
       },
       "triangles": {
-        "lod0": 5826,
-        "lod1": 2706,
-        "lod2": 1684
+        "lod0": 3066,
+        "lod1": 1466,
+        "lod2": 684
       },
       "bytes": {
-        "lod0": 438364,
-        "lod1": 512012,
-        "lod2": 144368
+        "lod0": 522980,
+        "lod1": 585764,
+        "lod2": 130344
       }
     },
     {
@@ -412,14 +412,14 @@
         "lod2": "./assets/buildings/ball-gym.lod2.glb"
       },
       "triangles": {
-        "lod0": 1014,
-        "lod1": 966,
-        "lod2": 952
+        "lod0": 1962,
+        "lod1": 1914,
+        "lod2": 820
       },
       "bytes": {
-        "lod0": 548936,
-        "lod1": 559456,
-        "lod2": 133332
+        "lod0": 540804,
+        "lod1": 527896,
+        "lod2": 150856
       }
     },
     {
@@ -440,14 +440,14 @@
         "lod2": "./assets/buildings/admin.lod2.glb"
       },
       "triangles": {
-        "lod0": 34042,
-        "lod1": 15022,
-        "lod2": 9140
+        "lod0": 17104,
+        "lod1": 6904,
+        "lod2": 2042
       },
       "bytes": {
-        "lod0": 697344,
-        "lod1": 411120,
-        "lod2": 183060
+        "lod0": 733792,
+        "lod1": 629044,
+        "lod2": 117244
       }
     },
     {
@@ -468,14 +468,14 @@
         "lod2": "./assets/buildings/gate-west.lod2.glb"
       },
       "triangles": {
-        "lod0": 2756,
-        "lod1": 1188,
-        "lod2": 504
+        "lod0": 6300,
+        "lod1": 3668,
+        "lod2": 3644
       },
       "bytes": {
-        "lod0": 203756,
-        "lod1": 145396,
-        "lod2": 38852
+        "lod0": 345240,
+        "lod1": 296876,
+        "lod2": 131068
       }
     },
     {
@@ -524,13 +524,13 @@
         "lod2": "./assets/buildings/l2-east-academic.lod2.glb"
       },
       "triangles": {
-        "lod0": 117364,
-        "lod1": 52432,
+        "lod0": 60342,
+        "lod1": 25026,
         "lod2": 5104
       },
       "bytes": {
-        "lod0": 1368924,
-        "lod1": 647716,
+        "lod0": 768548,
+        "lod1": 326304,
         "lod2": 78220
       }
     },
@@ -552,14 +552,14 @@
         "lod2": "./assets/buildings/l2-east-dorms.lod2.glb"
       },
       "triangles": {
-        "lod0": 160812,
-        "lod1": 73068,
-        "lod2": 5412
+        "lod0": 80638,
+        "lod1": 32554,
+        "lod2": 4744
       },
       "bytes": {
-        "lod0": 1875456,
-        "lod1": 877016,
-        "lod2": 73360
+        "lod0": 1014776,
+        "lod1": 418824,
+        "lod2": 67316
       }
     },
     {
@@ -580,13 +580,13 @@
         "lod2": "./assets/buildings/l2-west-academic.lod2.glb"
       },
       "triangles": {
-        "lod0": 178732,
-        "lod1": 78396,
+        "lod0": 89440,
+        "lod1": 35778,
         "lod2": 8232
       },
       "bytes": {
-        "lod0": 2239164,
-        "lod1": 1029308,
+        "lod0": 1208840,
+        "lod1": 498188,
         "lod2": 122788
       }
     },
@@ -608,13 +608,13 @@
         "lod2": "./assets/buildings/l2-west-dorms.lod2.glb"
       },
       "triangles": {
-        "lod0": 404748,
-        "lod1": 182256,
+        "lod0": 197482,
+        "lod1": 75982,
         "lod2": 10656
       },
       "bytes": {
-        "lod0": 5094232,
-        "lod1": 2398744,
+        "lod0": 2655236,
+        "lod1": 1039116,
         "lod2": 151792
       }
     },
@@ -636,13 +636,13 @@
         "lod2": "./assets/buildings/l2-west-south.lod2.glb"
       },
       "triangles": {
-        "lod0": 146760,
-        "lod1": 65574,
+        "lod0": 76308,
+        "lod1": 32220,
         "lod2": 6618
       },
       "bytes": {
-        "lod0": 1761024,
-        "lod1": 829760,
+        "lod0": 996264,
+        "lod1": 436872,
         "lod2": 98136
       }
     },
@@ -714,14 +714,14 @@
         "lod2": "./assets/buildings/erjiao.lod2.glb"
       },
       "triangles": {
-        "lod0": 37586,
-        "lod1": 14510,
-        "lod2": 8628
+        "lod0": 16866,
+        "lod1": 6106,
+        "lod2": 1160
       },
       "bytes": {
-        "lod0": 525852,
-        "lod1": 221312,
-        "lod2": 130204
+        "lod0": 775396,
+        "lod1": 684432,
+        "lod2": 169756
       }
     },
     {
@@ -742,14 +742,14 @@
         "lod2": "./assets/buildings/wujiao.lod2.glb"
       },
       "triangles": {
-        "lod0": 17582,
-        "lod1": 7778,
-        "lod2": 4740
+        "lod0": 9626,
+        "lod1": 2836,
+        "lod2": 648
       },
       "bytes": {
-        "lod0": 272896,
-        "lod1": 134748,
-        "lod2": 80012
+        "lod0": 547920,
+        "lod1": 552912,
+        "lod2": 122912
       }
     },
     {
@@ -770,14 +770,14 @@
         "lod2": "./assets/buildings/liujiao.lod2.glb"
       },
       "triangles": {
-        "lod0": 15766,
-        "lod1": 6186,
-        "lod2": 3592
+        "lod0": 12542,
+        "lod1": 2294,
+        "lod2": 592
       },
       "bytes": {
-        "lod0": 246136,
-        "lod1": 110020,
-        "lod2": 64204
+        "lod0": 661036,
+        "lod1": 668784,
+        "lod2": 152572
       }
     },
     {
@@ -798,14 +798,14 @@
         "lod2": "./assets/buildings/math-east.lod2.glb"
       },
       "triangles": {
-        "lod0": 13050,
-        "lod1": 5514,
-        "lod2": 3016
+        "lod0": 6234,
+        "lod1": 2346,
+        "lod2": 424
       },
       "bytes": {
-        "lod0": 198104,
-        "lod1": 94720,
-        "lod2": 53292
+        "lod0": 104956,
+        "lod1": 48776,
+        "lod2": 14132
       }
     },
     {
@@ -826,14 +826,14 @@
         "lod2": "./assets/buildings/math-building.lod2.glb"
       },
       "triangles": {
-        "lod0": 27358,
-        "lod1": 10590,
-        "lod2": 6292
+        "lod0": 14030,
+        "lod1": 3982,
+        "lod2": 804
       },
       "bytes": {
-        "lod0": 397704,
-        "lod1": 169136,
-        "lod2": 100552
+        "lod0": 218812,
+        "lod1": 74088,
+        "lod2": 18864
       }
     },
     {
@@ -854,14 +854,14 @@
         "lod2": "./assets/buildings/tihua-hall.lod2.glb"
       },
       "triangles": {
-        "lod0": 27254,
-        "lod1": 11978,
-        "lod2": 7320
+        "lod0": 8208,
+        "lod1": 3136,
+        "lod2": 858
       },
       "bytes": {
-        "lod0": 393632,
-        "lod1": 185508,
-        "lod2": 113584
+        "lod0": 544376,
+        "lod1": 548284,
+        "lod2": 147804
       }
     },
     {
@@ -882,14 +882,14 @@
         "lod2": "./assets/buildings/xiangzhang.lod2.glb"
       },
       "triangles": {
-        "lod0": 13022,
-        "lod1": 5810,
-        "lod2": 3252
+        "lod0": 6127,
+        "lod1": 3509,
+        "lod2": 658
       },
       "bytes": {
-        "lod0": 200064,
-        "lod1": 98148,
-        "lod2": 57576
+        "lod0": 447900,
+        "lod1": 440216,
+        "lod2": 125460
       }
     },
     {
@@ -910,14 +910,14 @@
         "lod2": "./assets/buildings/badminton-hall.lod2.glb"
       },
       "triangles": {
-        "lod0": 7410,
-        "lod1": 3330,
-        "lod2": 1648
+        "lod0": 3966,
+        "lod1": 1734,
+        "lod2": 388
       },
       "bytes": {
-        "lod0": 121628,
-        "lod1": 64668,
-        "lod2": 33624
+        "lod0": 74092,
+        "lod1": 40500,
+        "lod2": 13860
       }
     },
     {
@@ -938,14 +938,14 @@
         "lod2": "./assets/buildings/sanjiao.lod2.glb"
       },
       "triangles": {
-        "lod0": 23678,
-        "lod1": 10466,
-        "lod2": 6264
+        "lod0": 12660,
+        "lod1": 3838,
+        "lod2": 896
       },
       "bytes": {
-        "lod0": 297736,
-        "lod1": 146504,
-        "lod2": 87188
+        "lod0": 543660,
+        "lod1": 504428,
+        "lod2": 83556
       }
     },
     {
@@ -966,14 +966,14 @@
         "lod2": "./assets/buildings/sijiao.lod2.glb"
       },
       "triangles": {
-        "lod0": 18506,
-        "lod1": 8174,
-        "lod2": 4896
+        "lod0": 8500,
+        "lod1": 7686,
+        "lod2": 1052
       },
       "bytes": {
-        "lod0": 255160,
-        "lod1": 126404,
-        "lod2": 75524
+        "lod0": 456216,
+        "lod1": 461956,
+        "lod2": 125264
       }
     },
     {
@@ -994,14 +994,14 @@
         "lod2": "./assets/buildings/ziweiyuan.lod2.glb"
       },
       "triangles": {
-        "lod0": 9386,
-        "lod1": 4382,
-        "lod2": 2124
+        "lod0": 3198,
+        "lod1": 2390,
+        "lod2": 368
       },
       "bytes": {
-        "lod0": 135472,
-        "lod1": 73332,
-        "lod2": 36840
+        "lod0": 318988,
+        "lod1": 310132,
+        "lod2": 70240
       }
     },
     {
@@ -1022,14 +1022,14 @@
         "lod2": "./assets/buildings/foreign-lang-north.lod2.glb"
       },
       "triangles": {
-        "lod0": 12230,
-        "lod1": 5348,
-        "lod2": 2886
+        "lod0": 5982,
+        "lod1": 2444,
+        "lod2": 510
       },
       "bytes": {
-        "lod0": 186352,
-        "lod1": 92968,
-        "lod2": 51048
+        "lod0": 102312,
+        "lod1": 50908,
+        "lod2": 15220
       }
     },
     {
@@ -1050,14 +1050,14 @@
         "lod2": "./assets/buildings/foreign-south.lod2.glb"
       },
       "triangles": {
-        "lod0": 11466,
-        "lod1": 4866,
-        "lod2": 2656
+        "lod0": 5502,
+        "lod1": 2094,
+        "lod2": 388
       },
       "bytes": {
-        "lod0": 176332,
-        "lod1": 86488,
-        "lod2": 47892
+        "lod0": 95744,
+        "lod1": 46132,
+        "lod2": 13740
       }
     },
     {
@@ -1078,14 +1078,182 @@
         "lod2": "./assets/buildings/liberal-arts-lab.lod2.glb"
       },
       "triangles": {
-        "lod0": 17906,
-        "lod1": 7910,
-        "lod2": 4860
+        "lod0": 8598,
+        "lod1": 3178,
+        "lod2": 960
       },
       "bytes": {
-        "lod0": 238480,
-        "lod1": 102612,
-        "lod2": 71208
+        "lod0": 133460,
+        "lod1": 56408,
+        "lod2": 17704
+      }
+    },
+    {
+      "id": "gate-life",
+      "name": "gate-life",
+      "tier": "L1",
+      "center": [
+        -492.18,
+        214.44
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-life.lod0.glb",
+        "lod1": "./assets/buildings/gate-life.lod1.glb",
+        "lod2": "./assets/buildings/gate-life.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 400,
+        "lod1": 352,
+        "lod2": 180
+      },
+      "bytes": {
+        "lod0": 21084,
+        "lod1": 20420,
+        "lod2": 10020
+      }
+    },
+    {
+      "id": "gate-east-south",
+      "name": "gate-east-south",
+      "tier": "L1",
+      "center": [
+        340,
+        236.2
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-east-south.lod0.glb",
+        "lod1": "./assets/buildings/gate-east-south.lod1.glb",
+        "lod2": "./assets/buildings/gate-east-south.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 400,
+        "lod1": 352,
+        "lod2": 180
+      },
+      "bytes": {
+        "lod0": 21000,
+        "lod1": 20320,
+        "lod2": 10064
+      }
+    },
+    {
+      "id": "gate-east-s",
+      "name": "gate-east-s",
+      "tier": "L1",
+      "center": [
+        156,
+        129.3
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-east-s.lod0.glb",
+        "lod1": "./assets/buildings/gate-east-s.lod1.glb",
+        "lod2": "./assets/buildings/gate-east-s.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 400,
+        "lod1": 352,
+        "lod2": 180
+      },
+      "bytes": {
+        "lod0": 20620,
+        "lod1": 19948,
+        "lod2": 10040
+      }
+    },
+    {
+      "id": "gate-east-n",
+      "name": "gate-east-n",
+      "tier": "L1",
+      "center": [
+        120.3,
+        -95.5
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-east-n.lod0.glb",
+        "lod1": "./assets/buildings/gate-east-n.lod1.glb",
+        "lod2": "./assets/buildings/gate-east-n.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 376,
+        "lod1": 328,
+        "lod2": 156
+      },
+      "bytes": {
+        "lod0": 18044,
+        "lod1": 17356,
+        "lod2": 8196
+      }
+    },
+    {
+      "id": "gate-west-ne",
+      "name": "gate-west-ne",
+      "tier": "L1",
+      "center": [
+        55.8,
+        -146
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-west-ne.lod0.glb",
+        "lod1": "./assets/buildings/gate-west-ne.lod1.glb",
+        "lod2": "./assets/buildings/gate-west-ne.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 376,
+        "lod1": 328,
+        "lod2": 156
+      },
+      "bytes": {
+        "lod0": 19116,
+        "lod1": 18448,
+        "lod2": 8220
+      }
+    },
+    {
+      "id": "gate-hospital",
+      "name": "gate-hospital",
+      "tier": "L1",
+      "center": [
+        -204.1,
+        211
+      ],
+      "bbox": [
+        16,
+        16
+      ],
+      "lodUrls": {
+        "lod0": "./assets/buildings/gate-hospital.lod0.glb",
+        "lod1": "./assets/buildings/gate-hospital.lod1.glb",
+        "lod2": "./assets/buildings/gate-hospital.lod2.glb"
+      },
+      "triangles": {
+        "lod0": 376,
+        "lod1": 328,
+        "lod2": 156
+      },
+      "bytes": {
+        "lod0": 19912,
+        "lod1": 19236,
+        "lod2": 8200
       }
     }
   ]

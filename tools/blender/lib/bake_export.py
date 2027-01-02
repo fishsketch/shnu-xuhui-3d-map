@@ -110,7 +110,7 @@ def bake_ao_on_object(
         nodes.active = bake_node
         temp_nodes.append((mat, bake_node))
 
-    bpy.ops.object.bake(type="AO", margin=4, use_clear=True)
+    bpy.ops.object.bake(type="AO", uv_layer="AO_UV", margin=4, use_clear=True)
 
     for node, img in saved_sign_images:
         node.image = img

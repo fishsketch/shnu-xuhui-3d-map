@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>徐汇校区 · v1.6 七大地标精修对照</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f5ee;color:#1b302b;margin:0;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{width:min(1170px,94vw,129vh);margin:2.5vh auto}
+header,nav,footer,aside{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(20px,2.1vw,27px);margin:0;font-weight:650}
+small,footer{font-size:13px;color:#566963}
+nav{margin:14px 0}
+button,a{border-radius:6px;font:inherit;color:inherit}
+button{border:1px solid #c5cfc9;padding:6px 13px;background:transparent;cursor:pointer}
+button[aria-pressed=true],#open{background:#205748;color:white;border-color:#205748}
+button:hover{border-color:#27493f}
+#open{text-decoration:none;padding:8px 15px;white-space:nowrap}
+figure{position:relative;aspect-ratio:16/9;margin:0;background:#122822;overflow:hidden;border-radius:8px;--cut:38%}
+figure img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #c08650}
+i{position:absolute;width:2px;inset:0 auto 0 var(--cut);background:white;box-shadow:0 0 4px #0006}
+i:after{content:"↔";display:grid;place-items:center;position:absolute;top:50%;width:32px;height:32px;transform:translate(-48%,-50%);border-radius:50%;background:white;font:20px sans-serif}
+b{position:absolute;top:12px;left:12px;padding:4px 11px;border-radius:4px;background:#14241fdf;color:white;font-size:13px}
+b+b{left:auto;right:12px}
+figure[data-full] :is(#before,input,i,b){display:none}
+aside{margin:12px 0}
+aside button{font-size:13px;padding:4px 11px}
+p{margin:0 0 0 6px;flex:1;min-width:270px}
+footer{border-top:1px solid #ced5cd;padding-top:10px}
+a{color:#235b49}
+dialog{background:#132822;border:none;color:white;max-width:94vw;border-radius:9px}
+dialog::backdrop{background:#0d1816c9}
+dialog img{display:block;max-height:72vh;max-width:87vw;margin-bottom:12px}
+dialog button{font-size:13px}
+@media(max-width:650px){main{margin-top:12px}body{font-size:14px}nav button{padding:5px 8px}p{margin:4px 0 0;flex-basis:100%}small{display:none}}
+</style>
+<main>
+<header><h1>徐汇校区 · v1.6 七大地标精修对照</h1><small>高清档 · 同一机位 · 拖动白线查看变化</small>
+<a id="open" target="_blank" rel="noopener">进入本地漫游 ↗</a></header>
+<nav aria-label="拍摄地点"></nav>
+<figure>
+<img id="now" alt="本轮模型"><img id="before" alt="上轮模型">
+<b>修改前</b><b>修改后</b><i></i>
+<input type="range" min="0" max="100" value="38" aria-label="修改前画面所占比例">
+</figure>
+<aside><button id="split">前后对照</button><button id="day">日景</button><button id="night">夜景</button>
+<button id="photo">校方参考照片</button><p aria-live="polite"></p></aside>
+<footer><span>徐汇校区 · v1.6（五教/体化楼/三教/四教/紫薇苑/综合办公楼/球类馆 + 庭院停放车辆与微景观）。</span>
+<a href="../v1.5-xiangzhang/compare.html">上一轮 · 香樟苑与友好园</a>
+<a href="../v1.4-streets/compare.html">桂林路两侧</a></footer>
+</main>
+<dialog><img alt="校方参考照片"><header><span></span><button autofocus>关闭</button></header></dialog>
+<script>
+const root='../../official-data/';
+const places=[
+  ['wujiao-south','五教 · 旅游学院','按全景 64279 与 63519 重建六层灰米水刷石立面、竖向壁柱、深红褐「旅游学院」悬挑门头、双花岗岩柱、木质坡道、空调外机与前坪花台及停放车辆。',root+'panorama-reference/64279/front.jpg','roam=walk,-177.9,0,-231,.15,.14',1,1],
+  ['tihua-south','体化楼','修正层数与风格（6F 米灰 → 3F 红砖坡顶），还原 63510 标志性明黄窗下肚板、深灰花岗岩左右柱墩门厅、玻璃双开门、体化楼匾额、深灰四坡屋顶与空调外机。',root+'images/buildings/63510_2013081214330292.jpg','roam=walk,-230,0,-62,.19,.12',1,1],
+  ['sanjiao-south','三教','按 61893 重建五层米白灰泥主体与平屋顶楼梯间（替换错误红瓦坡顶），补齐暖砂岩四柱门廊、红陶框玻璃双开门、第三教学大楼匾额与空调外机。',root+'images/buildings/61893_20130424165408519.JPG','roam=walk,382.5,0,11.5,-.04,.16',1,1],
+  ['sijiao-north','四教 · 文馨楼','按 61851 重建红陶砖现代教学楼、1–2 层横条木百叶遮阳板、高透通长窗、转角玻璃楼梯间塔楼、北向门廊及「P 文馨路停车场」标志牌、砖砌花槽与停放车辆。',root+'images/buildings/61851_20130812144628199.jpg','roam=walk,213.2,0,123.5,3.14,.12',1,1],
+  ['ziweiyuan-west','紫薇苑食堂','按 61895 重建两层红陶砖与奶油白小瓷砖女儿墙/宽壁柱、通长暗框横窗、奶油砖西门门廊、4 组屋顶不锈钢无动力风帽及西侧绿灰钢丝围栏（留出入口净空）。',root+'images/buildings/61895_20130424165537265.JPG','roam=walk,427.5,0,12,-.52,.10',1,1],
+  ['admin-west','综合办公楼','按全景 64282 与 63568 补建西侧两层八角切面深色玻璃中庭、斜坡采光顶、7 级环绕深褐花岗岩踏步、悬挑玻璃雨篷、室内前台与赤陶色腰线，外移「综合办公楼」匾额避开楼梯间玻璃。',root+'panorama-reference/64282/front.jpg','roam=walk,-14.5,0,118,-1.20,.14',1,1],
+  ['ball-gym-front','球类馆','几何选边锁定南立面（面对综合办公楼），按 63564 重建红砖墙体、五开间白色框架柱、底层黑花岗岩柱墩、暖木格栅玻璃双开门、上层 3×2 高窗、三阶红砖踏步与清晰「球类馆」匾额。',root+'images/buildings/63564_20130812133508549.jpg','roam=walk,34,0,82,.86,.10',1,1]
+];
+const $=s=>document.querySelector(s);
+let active=0,mode='split';
+function show(index,view){
+  active=index;
+  const [id,name,info,source,location,split,night]=places[index];
+  mode=(!split&&view==='split')||(!night&&view==='night')?'day':view;
+  $('figure').toggleAttribute('data-full',mode!=='split');
+  $('#now').src=id+(mode==='night'?'-night.png':'-after.png');
+  $('#now').alt=name+(mode==='night'?'夜景':'日景');
+  if(split) $('#before').src=id+'-before.png';
+  $('#split').hidden=!split;
+  $('#photo').hidden=!source;
+  $('#night').hidden=!night;
+  $('p').textContent=info;
+  $('#open').href='../../徐汇3D地图-单文件.html?quality=high&time='+(mode==='night'?'night':'day')+'&'+location;
+  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  for (const v of ['day','night','split']) $('#'+v).setAttribute('aria-pressed',mode===v);
+}
+const nav=$('nav');
+places.forEach(([id,name],i)=>{
+  const b=document.createElement('button');b.textContent=name;
+  b.onclick=()=>show(i,mode);nav.append(b);
+});
+$('input').oninput=e=>$('figure').style.setProperty('--cut',e.target.value+'%');
+$('#split').onclick=()=>show(active,'split');
+$('#day').onclick=()=>show(active,'day');
+$('#night').onclick=()=>show(active,'night');
+$('#photo').onclick=()=>{
+  const [,name,,source]=places[active];
+  $('dialog img').src=source;
+  $('dialog span').textContent=name+' · 校方参考照片';
+  $('dialog').showModal();
+};
+$('dialog button').onclick=()=>$('dialog').close();
+show(0,'split');
+</script>
+</html>

@@ -23,6 +23,7 @@ import type {
 import type { RoamTelemetry } from '../controls/roamController';
 
 export interface HudCallbacks {
+  pinOccluded: (target:THREE.Vector3) => boolean;
   onSearchOpen: () => void;
   onSelectBuilding: (building: BuildingData | null) => void;
   onFocusBuilding: (building: BuildingData) => void;
@@ -697,7 +698,8 @@ export class CampusHud {
         el.style.display = 'none';
         continue;
       }
-      if (this.currentMode === 'roam' && dist > 220 && !isSelected) {
+      const range = camera.position.y < 8 ? (lm.data.isPrimaryLabel ? 95 : 60) : 220;
+      if (this.currentMode === 'roam' && !isSelected && dist > range) {
         el.style.display = 'none';
         continue;
       }
@@ -711,8 +713,9 @@ export class CampusHud {
       }
       if (sx < half || sx > width-half || sy < 124 || (sx > width-220-half && sy < 204) || sy > height-(this.currentMode === 'roam'?150:72) ||
           (sx > width-246 && sy > height-210) ||
-          boxes.length >= (width < 600 ? 6 : 13) ||
-          boxes.some(([x,y,w]) => Math.abs(y-sy)<38 && Math.abs(x-sx)<w+half+6)) {
+          boxes.length >= (this.currentMode === 'roam' ? (width < 600 ? 2 : 4) : (width < 600 ? 6 : 13)) ||
+          boxes.some(([x,y,w]) => Math.abs(y-sy)<38 && Math.abs(x-sx)<w+half+6) ||
+          (this.currentMode === 'roam' && !isSelected && this.callbacks.pinOccluded(lm.labelAnchor))) {
         el.style.display = 'none';
         continue;
       }

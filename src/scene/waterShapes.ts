@@ -22,6 +22,8 @@ export interface WaterShapes {
   kangjianPark: Pt[];
   guilinPark: Pt[];
   parkLake: Pt[];
+  /** 中日友好园小湖（教师雕像背后） */
+  gardenPond: Pt[];
   /** 每处水面共用同一份轮廓，用于地面开孔、设施避让、碰撞和小地图。 */
   bodies: Pt[][];
   canalPoly: Pt[];
@@ -39,6 +41,23 @@ export function getWaterShapes(): WaterShapes {
   const canalEast: Pt[] = [...context.mouth as Pt[], ...CANAL_BANKS.map(([,z,x]): Pt => [x,z])];
   const canalPoly = positiveWinding([...canalWest, ...canalEast.slice().reverse()]);
   const parkLake = positiveWinding(context.ways['407109913'] as Pt[]);
+  // 中日友好园小湖（教师群雕南侧，参考全景 64281 与手绘导览图）
+  const gardenPond = positiveWinding(
+    chaikin([
+      [-55.0, 48.2],
+      [-49.5, 50.0],
+      [-46.8, 54.8],
+      [-46.2, 60.0],
+      [-47.5, 66.2],
+      [-50.8, 70.8],
+      [-55.8, 72.4],
+      [-60.8, 70.6],
+      [-63.5, 65.8],
+      [-62.6, 60.0],
+      [-63.4, 54.2],
+      [-60.2, 49.8],
+    ], 1)
+  );
   const riverLine = resample(chaikin(resample(NORTH_RIVER, 8), 2), 3);
   // 漕河泾港在快照中只有中心线。北校墙附近按净距收窄南岸，以免水面伸进围墙。
   const riverNorth = offsetPolyline(riverLine, -NORTH_RIVER_WIDTH / 2);
@@ -52,10 +71,10 @@ export function getWaterShapes(): WaterShapes {
   const shapes: WaterShapes = {
     lake,
     lakeOuter: offsetPolygon(lake, 3.3),
-    canalWest, canalEast, canalPoly, riverNorth, riverSouth, riverPoly, parkLake,
+    canalWest, canalEast, canalPoly, riverNorth, riverSouth, riverPoly, parkLake, gardenPond,
     kangjianPark: positiveWinding(context.ways['256182986'] as Pt[]),
     guilinPark: positiveWinding(context.ways['202758815'] as Pt[]),
-    bodies: [lake, canalPoly, riverPoly, parkLake],
+    bodies: [lake, canalPoly, riverPoly, parkLake, gardenPond],
   };
   cachedShapes = shapes;
   return shapes;

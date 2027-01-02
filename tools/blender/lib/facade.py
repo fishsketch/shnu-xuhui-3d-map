@@ -121,6 +121,82 @@ def offset_poly_simple(poly_xy: Sequence[Pt2], dist: float) -> list[Pt2]:
     return out
 
 
+class Facade:
+    """Local wall frame. u runs from left to right, v projects out from a CCW edge."""
+
+    def __init__(self, bm, a: Pt2, b: Pt2, materials: dict[str, int], detail: str):
+        self.bm, self.materials, self.detail = bm, materials, detail
+        self.length = math.dist(a, b)
+        self.x, self.y = (a[0]+b[0])/2, (a[1]+b[1])/2
+        self.ux, self.uy = (b[0]-a[0])/self.length, (b[1]-a[1])/self.length
+        self.angle = math.atan2(self.uy, self.ux)
+
+    def xy(self, u, v):
+        return self.x+u*self.ux+v*self.uy, self.y+u*self.uy-v*self.ux
+
+    def box(self, key, u, v, z, width, depth, height):
+        add_box_to_bm(self.bm, *self.xy(u,v), z, width, depth, height, self.angle, self.materials[key])
+
+    def _loop(self, u, v, z, w, h):
+        return [self.bm.verts.new((*self.xy(u+du*w/2,v),z+dz*h/2))
+                for du,dz in ((-1,-1),(1,-1),(1,1),(-1,1))]
+
+    def panel(self, key, u, v, z, w, h):
+        face = self.bm.faces.new(self._loop(u,v,z,w,h))
+        face.material_index = self.materials[key]
+        return face
+
+    def sign(self, u, v, z, w, h):
+        uv = self.bm.loops.layers.uv.verify()
+        face = self.panel("sign",u,v,z,w,h)
+        for loop, coords in zip(face.loops, ((0,0),(1,0),(1,1),(0,1))):
+            loop[uv].uv = coords
+
+    def window(self, u, z, width, height, *, lights=3, frame="mullion", glass="glass",
+               v=0, sill=True, transom=True):
+        """Four-sided reveal with no solid back plate. Glass remains visible at every LOD."""
+        if self.detail == "lod2":
+            self.panel(glass,u,v+0.065,z,width,height)
+            return
+        fine = self.detail == "lod0"
+        w, h = width-0.16, height-0.16
+        pane = self._loop(u,v+0.064,z,w,h)
+        self.bm.faces.new(pane).material_index = self.materials[glass]
+        outer = self._loop(u,v+0.012,z,width,height)
+        # Join the perimeter rings only. A single sloped bevel suffices at intermediate zoom.
+        rings = [outer]
+        if fine:
+            rings.append(self._loop(u,v+0.18,z,width-0.025,height-0.025))
+        rings.append(pane)
+        for a,b in zip(rings,rings[1:]):
+            for j in range(4):
+                face = self.bm.faces.new([a[j-1],a[j],b[j],b[j-1]])
+                face.material_index = self.materials[frame]
+        if fine:
+            for j in range(1,lights):
+                self.panel(frame,u+w*(j/lights-0.5),v+0.111,z,0.062,h)
+            if transom:
+                self.panel(frame,u,v+0.145,z+h*0.19,w,0.066)
+            if sill:
+                self.box("trim",u,v+0.117,z-height/2-0.048,width+0.17,0.245,0.097)
+
+    def ribbon(self, u, z, w, h, *, pitch=1.4, frame="trim", glass="glass", v=0):
+        """Continuous glazing with a projecting head, sill and slim vertical mullions."""
+        self.panel(glass,u,v+0.058,z,w,h)
+        if self.detail == "lod2":
+            return
+        for sign in (-1,1):
+            self.box(frame,u,v+0.115,z+sign*(h/2+0.025),w+0.15,0.23,0.11)
+        fine = self.detail == "lod0"
+        bays = max(1,round(w/pitch))
+        for k in range(0,bays+1,1 if fine else 2):
+            self.panel(frame,u+w*(k/bays-0.5),v+0.108,z,0.069 if fine else 0.09,h)
+        if not fine and bays % 2:
+            self.panel(frame,u+w/2,v+0.108,z,0.09,h)
+        if fine:
+            self.panel(frame,u,v+0.142,z+h*0.22,w,0.068)
+
+
 def add_wall_bay_detail(
     bm: bmesh.types.BMesh,
     p0: Pt2,
@@ -134,147 +210,31 @@ def add_wall_bay_detail(
     ground_brick: bool = True,
     detail_level: str = "lod0",
 ) -> None:
-    """
-    Populate a straight wall edge p0->p1 (CCW, outward normal on right) with
-    3D protruding pilasters, recessed window bays, sills, spandrels, mullions, and cornice.
-    """
-    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
-    edge_len = math.hypot(dx, dy)
-    if edge_len < 3.2:
+    """Populate a CCW wall edge with pilasters, framed windows and spandrel panels."""
+    if math.dist(p0,p1) < 3.2:
         return
-    ang = math.atan2(dy, dx)
-    ux, uy = dx / edge_len, dy / edge_len
-    # Outward normal for CCW edge p0->p1
-    nx, ny = uy, -ux
-
-    n_bays = max(1, int(round((edge_len - 0.8) / bay_w)))
-    actual_bay = (edge_len - 0.6) / n_bays
-    start_u = 0.3
-
-    total_h = levels * floor_h
-
-    # Protruding vertical pilasters between bays
+    wall = Facade(bm,p0,p1,mats,detail_level)
+    n_bays = max(1,round((wall.length-0.8)/bay_w))
+    bay = (wall.length-0.6)/n_bays
+    total_h = levels*floor_h
     if detail_level != "lod2":
-        for i in range(n_bays + 1):
-            u = start_u + i * actual_bay
-            px = p0[0] + ux * u + nx * 0.06
-            py = p0[1] + uy * u + ny * 0.06
-            pil_w = 0.38 if (i == 0 or i == n_bays) else 0.30
-            add_box_to_bm(bm, px, py, z_base + total_h * 0.5, pil_w, 0.16, total_h, ang, mats["wall"])
-
-    # Window bays per floor
-    win_w = max(0.9, actual_bay * 0.64)
+        for i in range(n_bays+1):
+            w = 0.38 if i in (0,n_bays) else 0.30
+            wall.box("wall",(i-n_bays/2)*bay,0.06,z_base+total_h/2,w,0.16,total_h)
+    win_w = max(0.9,bay*0.64)
     for lv in range(levels):
-        fl_z0 = z_base + lv * floor_h
-        is_ground = (lv == 0)
-        win_h = floor_h * (0.56 if is_ground else 0.54)
-        sill_z = fl_z0 + (0.95 if is_ground else 1.05)
-        win_cz = sill_z + win_h * 0.5
-
+        bottom = z_base+lv*floor_h
+        h = floor_h*(0.54 if lv else 0.56)
+        sill = bottom+(1.05 if lv else 0.95)
         for i in range(n_bays):
-            u = start_u + (i + 0.5) * actual_bay
-            bx = p0[0] + ux * u
-            by = p0[1] + uy * u
+            u = (i+0.5-n_bays/2)*bay
+            if lv and spandrel_mat in mats and mats[spandrel_mat] != mats["wall"]:
+                wall.panel(spandrel_mat,u,0.065,bottom+0.51,win_w+0.06,0.90)
+            elif not lv and ground_brick and detail_level=="lod0":
+                wall.panel("wall",u,0.05,bottom+0.45,win_w+0.04,0.84)
+            wall.window(u,sill+h/2,win_w,h)
 
-            # Spandrel panel below window on upper floors (or brick if ground)
-            if not is_ground and spandrel_mat in mats:
-                sp_h = 0.92
-                add_box_to_bm(
-                    bm,
-                    bx + nx * 0.03,
-                    by + ny * 0.03,
-                    fl_z0 + sp_h * 0.5 + 0.06,
-                    win_w + 0.06,
-                    0.08,
-                    sp_h,
-                    ang,
-                    mats[spandrel_mat],
-                )
-            elif is_ground and ground_brick and detail_level == "lod0":
-                add_box_to_bm(
-                    bm,
-                    bx + nx * 0.02,
-                    by + ny * 0.02,
-                    fl_z0 + 0.45,
-                    win_w + 0.04,
-                    0.06,
-                    0.85,
-                    ang,
-                    mats["wall"],
-                )
-
-            if detail_level == "lod2":
-                # Simple glass band on lod2
-                add_box_to_bm(bm, bx + nx * 0.03, by + ny * 0.03, win_cz, win_w, 0.06, win_h, ang, mats["glass"])
-                continue
-
-            # Outer window frame box
-            add_box_to_bm(
-                bm,
-                bx + nx * 0.04,
-                by + ny * 0.04,
-                win_cz,
-                win_w,
-                0.08,
-                win_h,
-                ang,
-                mats["mullion"],
-            )
-            # Glass pane slightly proud of frame back so no z-fighting
-            add_box_to_bm(
-                bm,
-                bx + nx * 0.055,
-                by + ny * 0.055,
-                win_cz,
-                win_w - 0.14,
-                0.04,
-                win_h - 0.14,
-                ang,
-                mats["glass"],
-            )
-
-            if detail_level == "lod0":
-                # Mullions (vertical + horizontal transom)
-                add_box_to_bm(
-                    bm,
-                    bx + nx * 0.08,
-                    by + ny * 0.08,
-                    win_cz + win_h * 0.16,
-                    win_w - 0.08,
-                    0.04,
-                    0.055,
-                    ang,
-                    mats["mullion"],
-                )
-                for mx in (-win_w * 0.18, win_w * 0.18):
-                    add_box_to_bm(
-                        bm,
-                        bx + ux * mx + nx * 0.075,
-                        by + uy * mx + ny * 0.075,
-                        win_cz,
-                        0.05,
-                        0.04,
-                        win_h - 0.08,
-                        ang,
-                        mats["mullion"],
-                    )
-                # Projecting sandstone sill
-                add_box_to_bm(
-                    bm,
-                    bx + nx * 0.10,
-                    by + ny * 0.10,
-                    sill_z - 0.05,
-                    win_w + 0.16,
-                    0.18,
-                    0.10,
-                    ang,
-                    mats["trim"],
-                )
-
-    # Top cornice band along the wall edge
-    mid_x = 0.5 * (p0[0] + p1[0]) + nx * 0.14
-    mid_y = 0.5 * (p0[1] + p1[1]) + ny * 0.14
-    add_box_to_bm(bm, mid_x, mid_y, z_base + total_h - 0.16, edge_len + 0.25, 0.30, 0.32, ang, mats["trim"])
+    wall.box("trim",0,0.14,z_base+total_h-0.16,wall.length+0.25,0.30,0.32)
 
 
 def build_l2_building(

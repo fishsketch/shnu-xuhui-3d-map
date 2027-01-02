@@ -6,7 +6,9 @@
 [![Vite](https://img.shields.io/badge/Vite-6.0-646CFF?logo=vite)](https://vitejs.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-基于 **Blender 4.2.9 LTS 无头程序化建模 + Three.js WebGL 2 实时渲染** 打造的上海师范大学徐汇校区（桂林路 100 号西部 & 桂林路 81 号东部）1:1 高还原 3D 交互校园地图。全校 **262 栋 3D 建筑**（32 栋 L1/Hero 独立精模 + 102 栋 L2 分区精修楼宇 + 128 栋 L3 周边街区）、2,205 棵有机多瓣树木、127 条对齐路网与 390 条 A* 多模态导航路径全部本地自托管运行，零外部 CDN 依赖。
+基于 **Blender 4.2.9 LTS 和 Three.js WebGL 2** 的上海师范大学徐汇校区交互地图，覆盖桂林路 100 号与 81 号。当前场景含 **131 个校内楼体、128 个校外围景轮廓、129 个可搜索目的地和 128 条道路（177 处路口，0 冲突）**。建筑与道路根据本地校图、实景全景、卫星图及 OSM 数据建模，尺寸与位置含估绘。
+
+**街景对照**　[v1.6 七大地标与庭院微景观](docs/v1.6-heroes/compare.html) · [v1.5 香樟苑、音乐厅、六教/二教与友好园](docs/v1.5-xiangzhang/compare.html) · [v1.4 正门、图书馆、教苑楼](docs/v1.4-streets/compare.html) · [v1.3 文苑楼和学思湖](docs/v1.3-east/compare.html)
 
 ![全校鸟瞰](docs/final/web-01-overview-day.png)
 
@@ -30,29 +32,37 @@ flowchart LR
   A["OSM + 官方 2.5D 地图数据<br/>buildings.master.geojson / ground-2d.geojson"] --> B["Python NumPy/PIL<br/>无缝 PBR 贴图 & 牌匾生成"]
   A --> C["Blender 4.2.9 LTS 无头 bpy<br/>32 L1 精模 + L2/L3 分区 + 凹多边形坡顶 + Cycles AO"]
   B --> C
-  C --> D["gltf-transform + Meshopt + WebP<br/>115 个多 LOD GLB 41.46 MB + 贴图 0.13 MB"]
+  C --> D["gltf-transform + Meshopt + WebP<br/>45 组 / 133 个多 LOD GLB (40.51 MB)"]
   D --> E["Three.js WebGL 2 实时引擎<br/>动态 LOD + 共享材质库 + PMREM 天空烘焙 + A* 导航"]
 ```
 
 | 层级 | 核心技术栈 | 关键实现与工程亮点 |
 |---|---|---|
-| **Web 3D 渲染与交互** | Vite 6 · TypeScript 5.6 · Three.js 0.170 (`WebGL 2`) | `AgX` 色调映射、动态 `SkyEnvironmentBaker` PMREM 环境反射、4 时段预设（晴/黄昏/细雨/夜景）、3 档画质联动、零外部 CDN/字体/瓦片请求 |
-| **无头 Blender 资产管线** | Blender 4.2.9 LTS (`tools/blender/`) · Python 3.12 · NumPy/PIL | 纯 Python 凹多边形内收扫掠四坡顶（[roof.py](tools/blender/lib/roof.py)）、Cycles UV2 AO 烘焙与校名牌保护（[bake_export.py](tools/blender/lib/bake_export.py)）、`@gltf-transform` + `meshoptimizer` 压缩（[compress-glb.mjs](tools/compress-glb.mjs)） |
-| **路网、碰撞与导航** | 127 条道路 · 181 处路口 · A* 多模态寻路 | `crossSection` 线段线性插值正交斑马线、平行四边形贴边路口补片（[ground.ts](src/scene/ground.ts)）、分轴碰撞与滑墙、步行/骑行/飞行/驾车 390 条路线全通 |
-| **环境与生态** | `InstancedMesh` 树冠/树干/树影 · 东上澳塘港水系 | 2,205 棵有机多瓣树木 + 54 棵沿河垂柳、桂林路 3D 绿篱与导向箭头、花岗岩驳岸与白石柱栏杆桥 |
+| **Web 3D 渲染与交互** | Vite 6 · TypeScript 5.6 · Three.js 0.170 (`WebGL 2`) | `AgX` 色调映射、动态 `SkyEnvironmentBaker` PMREM 环境反射、4 时段预设（晴/黄昏/细雨/夜景）、3 档画质联动、零外部 CDN/字体/瓦片请求、**5.57 MB 离线单文件 HTML** |
+| **无头 Blender 资产管线** | Blender 4.2.9 LTS (`tools/blender/`) · Python 3.12 · NumPy/PIL | 纯 Python 凹多边形内收扫掠四坡顶（[roof.py](tools/blender/lib/roof.py)）、Cycles UV2 AO 烘焙与校名牌保护（[bake_export.py](tools/blender/lib/bake_export.py)）、`porticos.json` 共享门廊几何/碰撞参数、`@gltf-transform` + `meshoptimizer` 压缩（[compress-glb.mjs](tools/compress-glb.mjs)） |
+| **路网、碰撞与导航** | 128 条道路 · 177 处路口 · A* 多模态寻路 | `crossSection` 线段线性插值正交斑马线、多路复合曲线倒角补片（[ground.ts](src/scene/ground.ts)）、分轴碰撞与滑墙、13 项重点门厅精确对齐断言、步行/骑行/飞行/驾车 **390 条路线全通** |
+| **环境与生态** | `InstancedMesh` 树冠/树干/车辆 · 东上澳塘港/学思湖/中日友好园 | 2,207 棵有机多瓣树木 + 58 棵沿河垂柳、alpha 镂空园林植被、校内静态停放车辆与庭院微景观、花岗岩驳岸与九曲桥/亲水木平台 |
 
 ---
 
-## 已完成的核心工作（`v1.0.0` 完整版）
+## 已完成的核心工作（`v1.0.0` → `v1.6`）
 
-1. **全校 262 栋建筑 Blender 3D 化**：
+- **`v1.6` 七大地标街景精修与庭院微景观**（[对照页](docs/v1.6-heroes/compare.html) · [报告](docs/v1.6-heroes/README.md)）：
+  - 使用 Blender 4.2.9 LTS + Cycles UV2 AO 烘焙与新增专用 PBR/牌匾贴图，几何选边重建 **五教/旅游学院**（灰米水刷石 + 深红褐悬挑门头 + 木坡道）、**体化楼**（修正为 3F 红砖明黄肚板四坡顶 + 花岗岩左右柱墩门厅）、**三教**（米白平顶 + 砂岩四柱门廊 + 红陶框玻璃门）、**四教/文馨楼**（红陶砖 + 横条木百叶 + 转角玻璃楼梯塔）、**紫薇苑食堂**（奶油瓷砖女儿墙/宽壁柱 + 4 组屋顶不锈钢风帽），升级 **综合办公楼**（西侧两层八角切面深色玻璃中庭 + 7 级踏步 + 玻璃雨篷 + 赤陶腰线）与 **球类馆**（南立面五开间黑花岗岩柱墩、暖木格栅玻璃双开门、3×2 高窗与清晰「球类馆」匾额）。
+  - 统一 `assets-src/landmarks/porticos.json` 共享门廊参数并新增 7 项入口对齐断言；补齐 **11 辆**校内静态停放车辆（`InstancedMesh` + OBB 碰撞）、五教花台与车位标线、四教 `P 文馨路停车场` 牌与花槽、紫薇苑西侧绿灰钢丝围栏；核实 `boiler-house` 与 `waibinlou` 重合面积已为 `0.00 m²`。
+- **`v1.5` 香樟苑、音乐厅、六教/二教与友好园/二教圆形花坛**（[对照页](docs/v1.5-xiangzhang/compare.html) · [报告](docs/v1.5-xiangzhang/README.md)）：
+  - 修复香樟苑约 55 m 入口错位、白瓷小砖圆角鼓楼与东广场报刊亭/黄伞布局；修复音乐厅精模 OBB 朝向反相；升级六教商学院与二教数理学院；补建 **二教门前圆形橘陶小砖雪松环岛花坛**（含木支撑架、alpha 镂空红檵木/雪松与两侧弧端粉花花带）及 **教师雕像背后的中日友好园小园林与腰形小湖**（降低前景绿篱完整露出「厚德 博学 求是 笃行」金铭，新增红柱紫藤花架凉亭、石灯笼、水杉/樱花/红枫、太湖石、荷叶荷花与亲水木平台）。
+- **`v1.2` 内部路网纠偏与 `v1.3–v1.4` 东/西区核心精修**（[v1.4](docs/v1.4-streets/compare.html) · [v1.3](docs/v1.3-east/compare.html)）：
+  - 按校方手绘导览图与卫星图重排东区/西北/西南内部道路（`0` 冲突），完成文苑楼、教苑楼、学思湖、九曲桥、陶行知像、正门及新图书馆专项精修。
+
+1. **全校 259 栋 Master GeoJSON 建筑（45 组 / 133 个 GLB，共 40.51 MB）**：
    - **32 栋 L1/Hero 独立精模**：涵盖一教、档案馆、文苑楼、教苑楼群（3 栋）、霞棐剧院、音乐厅、音乐学院、学思湖六角亭、新老图书馆、5 号楼小红楼、西部会议中心、球类馆、综合办公楼、桂林路 100 号正门与 81 号东门，以及新增的 **14 栋重点地标**（二教、五教、六教商学院、数学楼、化学实验楼、体化楼、香樟苑、羽毛球馆、三教、四教文馨楼、紫薇苑食堂、外语南北大楼、文科实验楼）。
    - **102 栋 L2 校内分区建筑（5 个分区 × 3 LOD）+ 128 栋 L3 校外街区（2 个分区 × 2 LOD）**：宿舍楼配备真实 3D 阳台与屋顶构架，教学楼还原真实窗套与红砖立面。
    - **极限资产压缩**：16 套共享 WebP PBR 贴图仅 **0.13 MB**，全校 115 个多 LOD GLB 压缩后总计仅 **41.46 MB**（全资产共 **41.59 MB**）。
-2. **全校道路错位与视觉 Bug 修复**：
-   - 修复 `crossSection` 离散采样导致的斑马线斜错与黄色边线锯齿，改用精确线性插值与垂线投影。
-   - 用严格贴合路缘的 `parallelogramPatchGeometry` 替换正门等十字路口溢出的暗色大圆盘，消除压盖盲道与人行道问题；对齐 `east-ns`、`lab-court`、`garden-loop`、`north-bridge-walk` 4 处断头路端。
-   - 修复 Cycles AO 烘焙覆盖 `sign_gate_west` 校名牌贴图的 Bug，恢复正门金色「上海师范大学」匾额；实现凹多边形扫掠四坡顶并修正历史红砖楼泛黄问题。
+2. **全校道路错位与微尺度细节修复（含卫星图/实景校对）**：
+   - **多路复合路口曲线倒角与全向斑马线**：新增 `compositeJunctionGeometry` 精确计算相邻路缘交点与二次贝塞尔倒角，彻底替换正门、冠生园路三岔口、钦州南路四向复合路口、东门三岔口与学思湖路口溢出的圆形补片；按 Google/Esri 卫星图补齐冠生园路东向、钦州南路四向及校内高频过街斑马线，并把体化楼南侧突兀黑沥青 `w-mid` 改回院内步道。
+   - **6 座次级与学生生活区校门 Blender 精模 + 全校入口/屋顶/生活细节**：新增学人路西门（西部学生生活区大门）、钦州南路南门、东北小门、北桥门、南桥门、师大新村家属门（含砖石柱灯、铁艺门扉、瓷砖门卫室与弧形蓝顶雨篷）；修复三教（暖红坡顶+采光天窗+北向正门柱廊，远离学思湖）与香樟苑东广场（红底门面+「香樟苑」牌匾+黄色遮阳伞餐饮区+报刊亭）；全校 102 栋 L2 楼宇自动朝向最近校道加装门厅雨篷，东区宿舍全换卫星图同款红瓦坡顶，西区宿舍屋顶增设太阳能热水器阵列，并补充学思湖迎客石碑/双球园灯、弧形蓝顶自行车棚、桂林路公交站台与校内导览图牌。
+   - 修复 `crossSection` 离散采样导致的斑马线斜错与黄色边线锯齿，对齐 `east-ns`、`lab-court`、`garden-loop`、`north-bridge-walk` 4 处断头路端；修复 Cycles AO 烘焙覆盖 `sign_gate_west` 校名牌贴图问题。
 3. **P0 基线 vs `v1.0.0` 实测对比**：
 
 | 指标 | P0 基线（旧单文件） | `v1.0.0` 完整版 |
